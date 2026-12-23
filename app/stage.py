@@ -51,6 +51,7 @@ class Stage:
         self.arm_bar, self.arm_auto = 0.0, False
         self.chap_bar = 0.0
         self.show = "free"
+        self.eager = False                  # 待つ所に着く前に「始める」を押した：着いたら始める
         self.queue = []                     # 待たせた手順（atbar）
         self.turn, self.cho = {}, {}
         self.seed = 20261227
@@ -570,6 +571,7 @@ class Stage:
             k = f.find(chapter) if f else -1
             if k < 0:
                 return self.say(f"章がない：{chapter}")
+            self.eager = False
             if self.show in ("standby", "over", "open") or not all(self.e.powered(s) for s in SEATS):
                 self.show = "open"
                 self.mute(False)
@@ -585,7 +587,7 @@ class Stage:
         """画面の「試す」：流れを止め、2 台を動かして、曲の音源が鳴る状態で待つ（音色を選ぶ、線を試す）。"""
         with self.lock:
             self.flow, self.chap, self.arm_to = None, -1, -1
-            self.show, self.away = "free", False
+            self.show, self.away, self.eager = "free", False, False
             self.glide, self.queue = None, []
             self.morph.clear()
             self.mute(False)
@@ -634,8 +636,12 @@ class Stage:
         """▶ の長押し：待っていれば始め、上演中は次の章へ、終わっていれば待つ所へ。"""
         if self.show == "standby":
             self.start_scene("opening")
-        elif self.show == "over" or self.show == "free" and not self.flow:
+        elif self.show == "over":
             self.start_scene("standby")
+        elif self.show == "free" and not self.flow:
+            self.eager = True
+            if self.scene_name not in ("setup", "standby") or not self.scene:
+                self.start_scene("standby")
         elif self.show != "open":
             self.next()
 
@@ -956,6 +962,9 @@ class Stage:
                 self.queue.remove(q)
                 self.steps(q[1])
             self._run_scene()
+            if self.eager and self.show == "standby" and not self.scene:
+                self.eager = False
+                self.go()
             self._bends_tick()
             self._patterns()
             for m in self.e.messages():

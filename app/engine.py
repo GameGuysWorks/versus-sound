@@ -22,8 +22,19 @@ def rt(name):
     return os.path.join(RUNTIME, name)
 
 
+CART = None     # 始めるときに決めた ROM の道（main.py の --cart・--wide）
+
+
+def wide_path():
+    """演奏のカートリッジ（同じ音源で、ROM に広い空きがある）：carts/perform で組んだものがあればそれ。"""
+    own = os.path.join(ROOT, "carts", "perform", "build", "rom.bin")
+    return own if os.path.isfile(own) else rt("perform.bin")
+
+
 def cart_path():
-    """対戦の ROM：carts/versus で組んだものがあればそれ、なければ runtime に入っているもの。"""
+    """差す ROM：決めてあればそれ。なければ対戦の ROM（carts/versus で組んだものか、runtime に入っているもの）。"""
+    if CART:
+        return CART
     own = os.path.join(ROOT, "carts", "versus", "build", "rom.bin")
     return own if os.path.isfile(own) else rt("versus.bin")
 
@@ -58,13 +69,13 @@ class Engine:
         self._m = (C.c_float * 64)()
 
     @classmethod
-    def start(cls, audio=1, units=2, margin=16, extra=20, lead=20, cart=None):
+    def start(cls, audio=1, units=2, margin=16, extra=20, lead=20):
         missing = [n for n in ("fc85host.dll", "fc85emu.dll", "boot.bin", "char.bin") if not os.path.isfile(rt(n))]
         if missing:
             raise RuntimeError("runtime に " + "・".join(missing) + " がない（README の「はじめに」）")
         e = cls(C.CDLL(rt("fc85host.dll")))
         boot, chars = read(rt("boot.bin")), read(rt("char.bin"))
-        rom = read(cart or cart_path())
+        rom = read(cart_path())
         if e.d.fh_start(rt("fc85emu.dll").encode(), boot, len(boot), chars, len(chars), rom, len(rom), units, audio,
                         margin, extra, lead) < 0:
             raise RuntimeError(e.d.fh_error().decode("utf-8", "replace"))

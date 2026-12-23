@@ -222,7 +222,7 @@ class App:
                 "ctl": {("note" if k == "note" else "cc") + str(n): act for k, n, act in c.ctl},
                 "songs": list(getattr(self.s.src, "songs", {})),
                 "errors": [[a, b] for a, b in c.errors], "source": self.s.src.kind,
-                "rom": "carts/versus で組んだもの" if "carts" in cart_path().replace(ROOT, "") else "runtime に入っているもの"}
+                "rom": cart_path().replace(ROOT + os.sep, "").replace(os.sep, "/")}
 
     def state(self):
         s, e = self.s, self.e
@@ -231,7 +231,7 @@ class App:
             if self.midi:
                 self.midi.lights(led)
             m = e.meters()
-            o = {"t": "s", "show": s.show, "bpm": round(s.bpm(), 1), "tick": round(e.tick_heard(), 2),
+            o = {"t": "s", "show": "open" if s.eager else s.show, "bpm": round(s.bpm(), 1), "tick": round(e.tick_heard(), 2),
                  "chap": self._chapter(), "bar": round(s.chap_bar, 3) if s.flow else None,
                  "arm": s.flow.chapters[s.arm_to].name if s.flow and s.arm_to >= 0 else None,
                  "armBar": s.arm_bar, "auto": s.arm_auto,

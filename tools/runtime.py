@@ -28,6 +28,7 @@ FILES = {
     "boot.bin": (os.path.join(FC85, "firmware", "boot", "build", "boot.bin"), True, "fc85 の Boot ROM（MIT）"),
     "char.bin": (os.path.join(MAIN, "build", "charrom", "char.bin"), True, "文字 ROM（carts/charrom で組んだもの）"),
     "versus.bin": (os.path.join(MAIN, "carts", "versus", "build", "rom.bin"), True, "対戦のカートリッジ（carts/versus）"),
+    "perform.bin": (os.path.join(MAIN, "carts", "perform", "build", "rom.bin"), False, "演奏のカートリッジ（carts/perform。--wide で使う）"),
     "mix.seq": (os.path.join(MAIN, "carts", "perform", "build", "mix.seq"), False, "曲の表（carts/perform/mix.py。SNN がないとき）"),
     "LICENSE-fc85.txt": (os.path.join(FC85, "LICENSE"), False, "fc85 の MIT の表示"),
     "model/snn_np.npz": (os.path.join(SNN, "build", "model", "snn_np.npz"), False, "SNN の重み（midi-seqgen）"),

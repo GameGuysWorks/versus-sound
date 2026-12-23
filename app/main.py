@@ -4,6 +4,7 @@
     py app/main.py                      鳴らして、画面を開く（start.bat と同じ）
     py app/main.py --lan                同じ LAN のタブレットなどからも画面を開ける
     py app/main.py --source table       SNN の代わりに曲の表（runtime/mix.seq）で
+    py app/main.py --wide               新しい音色を作るとき：ROM に空きの広い演奏のカートリッジで（README）
     py app/main.py --render 道.wav [--chapter c3] [--seconds 60]
                                         鳴らさずに、流れを WAV に書き出す（実時間より速い）
 
@@ -18,6 +19,7 @@ import webbrowser
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import engine  # noqa: E402
 from engine import ROOT, Engine, write_wav  # noqa: E402
 from stage import Stage  # noqa: E402
 
@@ -25,7 +27,7 @@ CUES = os.path.join(ROOT, "show", "cues.txt")
 
 
 def render(a):
-    e = Engine.start(audio=3, cart=a.cart)
+    e = Engine.start(audio=3)
     s = Stage(e, CUES, a.source, lockstep=True, standby=False, auto=True)
     out, shown = [], 0
 
@@ -83,13 +85,15 @@ def main():
     ap.add_argument("--render", metavar="WAV")
     ap.add_argument("--chapter", default="c1")
     ap.add_argument("--seconds", type=float, default=60)
+    ap.add_argument("--wide", action="store_true", help="演奏のカートリッジで（新しい音色を作るとき。ROM に約 700 KB の空き。A が全部を鳴らす）")
     a = ap.parse_args()
+    engine.CART = a.cart or (engine.wide_path() if a.wide else None)
     if a.render:
         return render(a)
     import desk
     import server
     sys.setswitchinterval(0.001)
-    e = Engine.start(audio=a.audio, margin=a.margin, cart=a.cart)
+    e = Engine.start(audio=a.audio, margin=a.margin)
     s = Stage(e, CUES, a.source, auto=a.auto)
     quit_event = threading.Event()
     d = desk.Desk(s) if desk.winmm else None

@@ -1,7 +1,7 @@
 {
  "project": "sound",
  "base": {
-  "ingame-emulation": "b053bcb7db840bdc65266511e799c08016e603c5",
+  "ingame-emulation": "bbdfc1797d1432173efda62698d71deb03a07a41",
   "midi-seqgen": "9382fe5b5b395f64f42ae517c145d8bdddaccb79"
  },
  "note": "写したファイルの元の版（ingame-emulation の tools/split.py が書く。手で直さない）",

@@ -199,8 +199,8 @@ function state(s) {
   const bar = s.bar != null ? Math.floor(Math.max(s.bar, 0)) + 1 : Math.floor(beat / 4) + 1;
   set($('pos'), 'textContent', run ? `${String(bar).padStart(3, ' ')}.${beat % 4 + 1}` : '--.-');
   if (document.activeElement !== $('bpm')) set($('bpm'), 'value', run ? String(Math.round(s.bpm)) : '');
-  const wait = s.show === 'standby' || s.show === 'over';
-  set($('goText'), 'textContent', wait ? '始める' : s.show === 'open' ? '起動している…' : s.chap ? (s.arm && !s.auto ? `${s.arm} へ移る` : '次の章へ') : '1 章から');
+  const wait = s.show === 'standby';
+  set($('goText'), 'textContent', wait ? '始める' : s.show === 'over' ? '待つ所へ' : s.show === 'open' ? '起動している…' : s.chap ? (s.arm && !s.auto ? `${s.arm} へ移る` : '次の章へ') : '1 章から');
   $('go').classList.toggle('wait', !wait && !!s.chap);
   document.querySelectorAll('#chapters button').forEach((b) => {
     const now = b.dataset.n === s.chap, c = def.chapters.find((x) => x.n === b.dataset.n);
@@ -237,7 +237,7 @@ function midi(m) {
 }
 
 function stats(s) {
-  const x = s.stats, rows = [['曲', def.source === 'snn' ? 'SNN（snn/）' : '曲の表（runtime/mix.seq）'], ['対戦の ROM', def.rom],
+  const x = s.stats, rows = [['曲', def.source === 'snn' ? 'SNN（snn/）' : '曲の表（runtime/mix.seq）'], ['ROM', def.rom],
     ['音の遅れ', `${x.latency_ms} ms`], ['音の途切れ', `${x.underruns} 回（${(x.under_pairs / 48).toFixed(1)} ms）`], ['B の遅れ', `${(x.seat_late / 48).toFixed(1)} ms`],
     ['足した余裕', `${x.extra_ms} ms（最大 ${x.extra_peak_ms}）`], ['遅れた音符', String(x.midi_late)], ['計算の重さ', s.seats.map((m, i) => `${'AB'[i]} ${Math.round(m[3] * 100)} %`).join('、')],
     ['直した・外した', s.fix.join(' ・ ')], ['曲げる相手', s.target]];
