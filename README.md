@@ -140,5 +140,8 @@ git を使う人：枝を切ってコミットし、push かプルリクエス�
 
 ## 扱い
 
-共同開発者の間だけのもの。`snn/` と `runtime/model/`、上演の台本は外に出さない。`runtime/` の `fc85emu.dll`・`boot.bin` と、
-カートリッジのひな形は fc85（MIT。`runtime/LICENSE-fc85.txt`）。
+共同開発のために、しばらくの間だけ公開している。このリポジトリ全体の使用許諾はまだ決めていない。
+
+- fc85（MIT License、Copyright (c) 2026 gameguys-jp。全文は `LICENSE-fc85.txt`）から来たもの：`carts/` のひな形と `xform.dsp`・`xform.inc`、
+  組んだ ROM に入る SDK の実行時ライブラリ、`runtime/` の `fc85emu.dll`・`boot.bin`・`char.bin`。
+- SNN の学ばせた重み（`runtime/model/`）と、ほかの組んだものは git に入れない（渡した zip から取り出す）。
