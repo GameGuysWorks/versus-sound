@@ -22,7 +22,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - 渡す前：`py tools/check.py`（構文、JSON、台本、2 つの章の書き出し。約 20 秒）。`--quick` は書き出しなし。
 - 音色を足すとき：`carts/versus` の空きは 350 バイト。`carts/perform`（同じ `synth.c`、空き約 700 KB）で組み、`py app/main.py --wide` で鳴らす。`#ifdef SYNTH_GUEST` は対戦のカートリッジの中だけの枝。
 - ホストの DLL：`py host/build.py`。カートリッジ：`carts/versus` で `py build.py` と `py -m unittest`（隣の fc85 と 68000 の GCC が要る）。
-- 渡す zip：`py tools/pack.py`（`build/pack/`）。
+- 渡す zip：`py tools/pack.py`（`build/pack/`）。GitHub のリリースに上げるのは `--release`（人に聞いてから。push 済みのコミットだけ）。
 
 ## 仕組み
 

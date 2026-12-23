@@ -13,7 +13,8 @@ UZDoom も Godot も MIDI コントローラも要らない。ブラウザの画
 
 要るもの：Windows 10・11（64 bit）、Python 3.10 以上、numpy（`py -m pip install numpy`）。
 
-1. 受け取った zip を解く。GitHub から取った人は、別に受け取った zip から組んだものを取り出す：`py tools/runtime.py unpack 受け取った.zip`
+1. [**versus-sound.zip を落とす**](https://github.com/GameGuysWorks/versus-sound/releases/latest/download/versus-sound.zip)（約 10 MB。いつもいちばん新しい版）。解く。
+   git で取った人は、代わりにそのフォルダで `py tools/runtime.py fetch`（同じ zip から、組んだものだけを取り出す）。
 2. `start.bat` を開く。ブラウザに卓が出る（http://127.0.0.1:8785/）。
 3. 「▶ 始める」で、上演と同じ始まり方をする（起動の画面が約 10 秒、その後に 1 章）。章のボタンを押せば、その章から始まる。
 
@@ -118,6 +119,7 @@ git を使う人：枝を切ってコミットし、push かプルリクエス�
 
 | 様子 | 手 |
 |---|---|
+| 「Windows によって PC が保護されました」と出る | 署名のない個人の作ったものなので出る。zip を解く前に、zip の「プロパティ」で「許可する」を付けると出なくなる |
 | 音が途切れる | `start.bat --margin 30`（遅れが 14 ms 増える）。それでもなら `--audio 1` |
 | 「ポートを開けない」 | もう 1 つ動いている。前の黒い窓を閉じる |
 | 曲が「曲の表」になっている | SNN の重みか numpy がない。`py tools/runtime.py` が足りないものを言う |
@@ -144,4 +146,5 @@ git を使う人：枝を切ってコミットし、push かプルリクエス�
 
 - fc85（MIT License、Copyright (c) 2026 gameguys-jp。全文は `LICENSE-fc85.txt`）から来たもの：`carts/` のひな形と `xform.dsp`・`xform.inc`、
   組んだ ROM に入る SDK の実行時ライブラリ、`runtime/` の `fc85emu.dll`・`boot.bin`・`char.bin`。
-- SNN の学ばせた重み（`runtime/model/`）と、ほかの組んだものは git に入れない（渡した zip から取り出す）。
+- SNN の学ばせた重み（`runtime/model/`）と、ほかの組んだものは git に入れず、リリースの zip にだけ入れる。重みが学んだ曲（CC0、
+  パブリックドメイン、CC BY など）の作者は `CREDITS-snn.md`。
