@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "fc85": {
+      "command": "../../../fc85/emulator/target/release/fc85-api.exe",
+      "args": [
+        "--mcp",
+        "--root",
+        "../../../fc85"
+      ]
+    }
+  }
+}

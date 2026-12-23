@@ -1,0 +1,430 @@
+{
+ "project": "sound",
+ "base": {
+  "ingame-emulation": "b053bcb7db840bdc65266511e799c08016e603c5",
+  "midi-seqgen": "9382fe5b5b395f64f42ae517c145d8bdddaccb79"
+ },
+ "note": "写したファイルの元の版（ingame-emulation の tools/split.py が書く。手で直さない）",
+ "files": {
+  "carts/charrom/README.md": {
+   "repo": "ingame-emulation",
+   "src": "carts/charrom/README.md",
+   "sha256": "e86a7abe0cdab2102c4aafd678cf002c91b95c99052fa4a8891840e66d2d23b5"
+  },
+  "carts/charrom/build.py": {
+   "repo": "ingame-emulation",
+   "src": "carts/charrom/build.py",
+   "sha256": "2dad38403ac82a6b0e08175bf9a156d3321aa8d04ed07bce0b1880b05e67bb6a"
+  },
+  "carts/charrom/kanji.txt": {
+   "repo": "ingame-emulation",
+   "src": "carts/charrom/kanji.txt",
+   "sha256": "21ba384c8d0681af635127d71526ff001a12dabc3a4d6a69f8222abac5f930a2"
+  },
+  "carts/perform/.gitignore": {
+   "repo": "ingame-emulation",
+   "src": "carts/perform/.gitignore",
+   "sha256": "c7cd0fc55d4b88bc4ed87b1cdc33670d9046174ab762188a0f2ce10290bb56e0"
+  },
+  "carts/perform/.mcp.json": {
+   "repo": "ingame-emulation",
+   "src": "carts/perform/.mcp.json",
+   "sha256": "0e2da260a0dfe387b69059a77b06ee3a0cf984f438430fbeb71acb4718f1321c"
+  },
+  "carts/perform/AGENTS.md": {
+   "repo": "ingame-emulation",
+   "src": "carts/perform/AGENTS.md",
+   "sha256": "6058fabfeee62ad29eccdf3e1c451807dd3a3e6aad0ad2b10ed7eab86626fc8a"
+  },
+  "carts/perform/CLAUDE.md": {
+   "repo": "ingame-emulation",
+   "src": "carts/perform/CLAUDE.md",
+   "sha256": "9d138cfdb9197a3398ea0e3c61d909d325958ea44b5c72ea7a8190ce3b8fcb70"
+  },
+  "carts/perform/README.md": {
+   "repo": "ingame-emulation",
+   "src": "carts/perform/README.md",
+   "sha256": "4e33ef081bf0e261912edbe2278eee58a9c1b88e83705586abe45d12ee37a200"
+  },
+  "carts/perform/build.py": {
+   "repo": "ingame-emulation",
+   "src": "carts/perform/build.py",
+   "sha256": "b52834f9e5a5637fe877a30827dbb855e1b1777b6f409464c0aad85541cc792d"
+  },
+  "carts/perform/demo.py": {
+   "repo": "ingame-emulation",
+   "src": "carts/perform/demo.py",
+   "sha256": "1920a3b5444c94e878b8da30384fda01186538b4f9942bafbddc44d1c09ee820"
+  },
+  "carts/perform/duel.c": {
+   "repo": "ingame-emulation",
+   "src": "carts/perform/duel.c",
+   "sha256": "e668d1d9515b39a7bd4ced4ca3055d34b02b071d83aa573a2689bca9d49f202c"
+  },
+  "carts/perform/duelsim.py": {
+   "repo": "ingame-emulation",
+   "src": "carts/perform/duelsim.py",
+   "sha256": "4ffcf4140e1b4365d844b08a9fff0b28bf06875ca51fd4e9593684ec384ae59f"
+  },
+  "carts/perform/fc85-root": {
+   "repo": "ingame-emulation",
+   "src": "carts/perform/fc85-root",
+   "sha256": "832a23cdcf3d27c25ab76f397329782061e84849374c8592330e38538710a063"
+  },
+  "carts/perform/gen_data.py": {
+   "repo": "ingame-emulation",
+   "src": "carts/perform/gen_data.py",
+   "sha256": "5b489e5cc60c24d77d24fbb7b00236ed7c20066be214658c145c41c1178329f3"
+  },
+  "carts/perform/hw.h": {
+   "repo": "ingame-emulation",
+   "src": "carts/perform/hw.h",
+   "sha256": "30da02daadb1a65ea0afd479d920bb13cd4a6064bd4cc26be878ba1fc7f70f8f"
+  },
+  "carts/perform/irq.S": {
+   "repo": "ingame-emulation",
+   "src": "carts/perform/irq.S",
+   "sha256": "735a731b87f18f5a42e59081f3a8a38742444909736bfe5ce3d4b46fcdae4a18"
+  },
+  "carts/perform/main.c": {
+   "repo": "ingame-emulation",
+   "src": "carts/perform/main.c",
+   "sha256": "fa44d460046869335766cb93e5e73d126efa55061dca0f88463be45fc5c1a9d0"
+  },
+  "carts/perform/midiio.c": {
+   "repo": "ingame-emulation",
+   "src": "carts/perform/midiio.c",
+   "sha256": "d0bad278b3124fa3668161cdf84263f763d46d2c243ab10792d76e71fc80972b"
+  },
+  "carts/perform/midiseq.py": {
+   "repo": "ingame-emulation",
+   "src": "carts/perform/midiseq.py",
+   "sha256": "7a44751e7f353b7f0da3ad988637865b75b0ceb6835814ebbc6d7a050e1acd85"
+  },
+  "carts/perform/mix.py": {
+   "repo": "ingame-emulation",
+   "src": "carts/perform/mix.py",
+   "sha256": "2dc70e081cba3236f8fd2e95b7156d2405b37ce7ba4ebf4709fd5a821b9d9ff2"
+  },
+  "carts/perform/perform.h": {
+   "repo": "ingame-emulation",
+   "src": "carts/perform/perform.h",
+   "sha256": "ce1cb89590003110be8c469f1c3ad92f875e77b873092e0b4732df3df0751b78"
+  },
+  "carts/perform/prog.c": {
+   "repo": "ingame-emulation",
+   "src": "carts/perform/prog.c",
+   "sha256": "44143e50fa8e5247b8341402847a80bcb0e91a10d6435ae679763681541f01be"
+  },
+  "carts/perform/roll.c": {
+   "repo": "ingame-emulation",
+   "src": "carts/perform/roll.c",
+   "sha256": "987c27a3025e1d0c97e329834343f2675fcd9a3696267474e346643fd950fd41"
+  },
+  "carts/perform/scene_roll.py": {
+   "repo": "ingame-emulation",
+   "src": "carts/perform/scene_roll.py",
+   "sha256": "886d2e3d9555e379993ce1a901ed041edd06d7468cec5da3ab1d439f891c577f"
+  },
+  "carts/perform/screen.c": {
+   "repo": "ingame-emulation",
+   "src": "carts/perform/screen.c",
+   "sha256": "74d7db3dd3d058ce0c2c058a900e4cff3acac1505b08b33a9f958f6c19ce84f7"
+  },
+  "carts/perform/synth.c": {
+   "repo": "ingame-emulation",
+   "src": "carts/perform/synth.c",
+   "sha256": "c0b0e6ac6405388368c3889983d6187c1f39673743ed5967cbc6d2c92096da06"
+  },
+  "carts/perform/test_rom.py": {
+   "repo": "ingame-emulation",
+   "src": "carts/perform/test_rom.py",
+   "sha256": "7adc938ce6b167385e531eeedf51f647639b496f3f12f68c8cba5d6f01319343"
+  },
+  "carts/prog.h": {
+   "repo": "ingame-emulation",
+   "src": "carts/prog.h",
+   "sha256": "c21db29a0f33a4d2f2eaf3cc60cc7554c5f967f14fd636297b030d8a94e63ba3"
+  },
+  "carts/versus/.gitignore": {
+   "repo": "ingame-emulation",
+   "src": "carts/versus/.gitignore",
+   "sha256": "c7cd0fc55d4b88bc4ed87b1cdc33670d9046174ab762188a0f2ce10290bb56e0"
+  },
+  "carts/versus/.mcp.json": {
+   "repo": "ingame-emulation",
+   "src": "carts/versus/.mcp.json",
+   "sha256": "0e2da260a0dfe387b69059a77b06ee3a0cf984f438430fbeb71acb4718f1321c"
+  },
+  "carts/versus/AGENTS.md": {
+   "repo": "ingame-emulation",
+   "src": "carts/versus/AGENTS.md",
+   "sha256": "71232a65c392a00a4e5a01f06ce7f6eb403fe57752f0ca7f14af91eaa46f874d"
+  },
+  "carts/versus/CLAUDE.md": {
+   "repo": "ingame-emulation",
+   "src": "carts/versus/CLAUDE.md",
+   "sha256": "9d138cfdb9197a3398ea0e3c61d909d325958ea44b5c72ea7a8190ce3b8fcb70"
+  },
+  "carts/versus/README.md": {
+   "repo": "ingame-emulation",
+   "src": "carts/versus/README.md",
+   "sha256": "1a9d20ecc00a74f8b2a4b9c783245c3211818b31070a0343d45f45af3788e4d9"
+  },
+  "carts/versus/band.c": {
+   "repo": "ingame-emulation",
+   "src": "carts/versus/band.c",
+   "sha256": "db273f594f138fc3f60ebf6e2521a213a4fb352e5290d313435638248fd11bb7"
+  },
+  "carts/versus/band.h": {
+   "repo": "ingame-emulation",
+   "src": "carts/versus/band.h",
+   "sha256": "d5c1fb47f5ed46362b3838509709a1eb047866dcaf9f6ce7f5855cec04940bf4"
+  },
+  "carts/versus/bendcat.py": {
+   "repo": "ingame-emulation",
+   "src": "carts/versus/bendcat.py",
+   "sha256": "3e937bb9a8743d0354735169d5dac96de559043f2c832f7037dafc10718ef4af"
+  },
+  "carts/versus/build.py": {
+   "repo": "ingame-emulation",
+   "src": "carts/versus/build.py",
+   "sha256": "30e6f526a7c0ccbf29dff901dcdc5f3f3bd861a5260696231e0d9a12aff3b2c6"
+  },
+  "carts/versus/fc85-root": {
+   "repo": "ingame-emulation",
+   "src": "carts/versus/fc85-root",
+   "sha256": "832a23cdcf3d27c25ab76f397329782061e84849374c8592330e38538710a063"
+  },
+  "carts/versus/fx.c": {
+   "repo": "ingame-emulation",
+   "src": "carts/versus/fx.c",
+   "sha256": "d6627f285c03f3536b7821eb68d2f7bcff373123c2e783cc54e9ed814abe849c"
+  },
+  "carts/versus/gen_data.py": {
+   "repo": "ingame-emulation",
+   "src": "carts/versus/gen_data.py",
+   "sha256": "e50ae7cbe628d8f688183d846c06ab5829b3ad3e568e9a3afea1920aac1cc3f5"
+  },
+  "carts/versus/gfx.c": {
+   "repo": "ingame-emulation",
+   "src": "carts/versus/gfx.c",
+   "sha256": "3fa0e8b24953c385306809b7839fccd7155af6a54e278de25cfd2823e8764a56"
+  },
+  "carts/versus/hbl.S": {
+   "repo": "ingame-emulation",
+   "src": "carts/versus/hbl.S",
+   "sha256": "879cb279fc59a749b7ceb28e5ef3a07d5ccdac2f0baee1b4d9937a05835bb776"
+  },
+  "carts/versus/look.py": {
+   "repo": "ingame-emulation",
+   "src": "carts/versus/look.py",
+   "sha256": "df0234a5909c5adb6147df88f88b569708c28b231f1561684f80b2769f9423d4"
+  },
+  "carts/versus/main.c": {
+   "repo": "ingame-emulation",
+   "src": "carts/versus/main.c",
+   "sha256": "e87937481fcd50a3392047f847fd49241d3665d390ab665a5edbd8538b996a8c"
+  },
+  "carts/versus/mesh3d.py": {
+   "repo": "ingame-emulation",
+   "src": "carts/versus/mesh3d.py",
+   "sha256": "5d026c1db19d40a02e069402634930c7041e0a35f11dde936e54cec7eda9ab4e"
+  },
+  "carts/versus/midiio.c": {
+   "repo": "ingame-emulation",
+   "src": "carts/versus/midiio.c",
+   "sha256": "22320c4b5fbed5911673b66ab9d454a8400f9c423752965fedac88c93f2f47f8"
+  },
+  "carts/versus/prog.c": {
+   "repo": "ingame-emulation",
+   "src": "carts/versus/prog.c",
+   "sha256": "67b951207f261b03c020cbe4443dc35299d4a4ec1a2715d1c422d704a23f7955"
+  },
+  "carts/versus/raster.c": {
+   "repo": "ingame-emulation",
+   "src": "carts/versus/raster.c",
+   "sha256": "95edfd835f16ba409007f590e20628f0f98f17e530222a0c0404cce5cda1d41e"
+  },
+  "carts/versus/sc_clash.c": {
+   "repo": "ingame-emulation",
+   "src": "carts/versus/sc_clash.c",
+   "sha256": "9d1f4dca821d2167f9a66ab6fb0c4510c515f291a15bf31503c19759559c49bd"
+  },
+  "carts/versus/sc_dive.c": {
+   "repo": "ingame-emulation",
+   "src": "carts/versus/sc_dive.c",
+   "sha256": "f6999771c5993ce4981b4333393cb2ca36ef94a1055dea50a8645536c076b31f"
+  },
+  "carts/versus/sc_drive.c": {
+   "repo": "ingame-emulation",
+   "src": "carts/versus/sc_drive.c",
+   "sha256": "a6f396c1f590c4b7d47fef91d148b590281d8cc7c45fe021fa763e3ad7be58ee"
+  },
+  "carts/versus/sc_rally.c": {
+   "repo": "ingame-emulation",
+   "src": "carts/versus/sc_rally.c",
+   "sha256": "867c9e7711b3be6c98382a86f37151492dd6bf15da3ea6c54038fdd000fdbbe5"
+  },
+  "carts/versus/sc_range.c": {
+   "repo": "ingame-emulation",
+   "src": "carts/versus/sc_range.c",
+   "sha256": "8b32a5720a3991f24db1703ca0e6340ba643f5b1fa5cfc9612eaf7b30ddf8b7b"
+  },
+  "carts/versus/sc_tape.c": {
+   "repo": "ingame-emulation",
+   "src": "carts/versus/sc_tape.c",
+   "sha256": "d18aa012bfb51fbfec597b45c4b434e27682fc6fb23ac956025fca7f1b958c54"
+  },
+  "carts/versus/scene.h": {
+   "repo": "ingame-emulation",
+   "src": "carts/versus/scene.h",
+   "sha256": "b64bf08887461e0dfe4e0fe09e56e02e15f483e078b29ddadd2815f2b9a29a4a"
+  },
+  "carts/versus/scene_clash.py": {
+   "repo": "ingame-emulation",
+   "src": "carts/versus/scene_clash.py",
+   "sha256": "ef59de3408118609f2b3abdb48c17ec0805678a92033e2d9cd65f854e951ac58"
+  },
+  "carts/versus/scene_drive.py": {
+   "repo": "ingame-emulation",
+   "src": "carts/versus/scene_drive.py",
+   "sha256": "d4d0a9dc5b2bc3c455ba30699a04385fbc71a077bff96eb75976544540fc78a1"
+  },
+  "carts/versus/scene_range.py": {
+   "repo": "ingame-emulation",
+   "src": "carts/versus/scene_range.py",
+   "sha256": "e68128100fbca5b53f8bd0e866c71b63975815dd2af06e8b4adcfd3399cd38b1"
+  },
+  "carts/versus/scene_tape.py": {
+   "repo": "ingame-emulation",
+   "src": "carts/versus/scene_tape.py",
+   "sha256": "dcad6071c78e13b9bcc3718000344f96af62c00c9b08193ce8a4126bbfd7ef61"
+  },
+  "carts/versus/scenes.c": {
+   "repo": "ingame-emulation",
+   "src": "carts/versus/scenes.c",
+   "sha256": "5ac198aecc2082906339cbff02f62ead67913ce57686dbf941a4dd1aa33234ae"
+  },
+  "carts/versus/scenes.py": {
+   "repo": "ingame-emulation",
+   "src": "carts/versus/scenes.py",
+   "sha256": "7c184f54fb4f9352026c85453281fcb397a54e5a0873cd8e9dec7519ed3ec2db"
+  },
+  "carts/versus/sound.c": {
+   "repo": "ingame-emulation",
+   "src": "carts/versus/sound.c",
+   "sha256": "1155bc9106241d14fb7f7406b976b4417f1db79a44be8cb33b17e61419d42e85"
+  },
+  "carts/versus/start.S": {
+   "repo": "ingame-emulation",
+   "src": "carts/versus/start.S",
+   "sha256": "594ec2634919992d8245184dabe442ae99bfa784fd648096712365662df4b80d"
+  },
+  "carts/versus/test_rom.py": {
+   "repo": "ingame-emulation",
+   "src": "carts/versus/test_rom.py",
+   "sha256": "aacf4bbcaa344d7097b8bf186ac103625516c277063a9e970f5915018919c29a"
+  },
+  "carts/versus/trooper.py": {
+   "repo": "ingame-emulation",
+   "src": "carts/versus/trooper.py",
+   "sha256": "544acffe7a8b89e7523874092480b95fca45a140c733192d5bbb567c92c51383"
+  },
+  "carts/versus/views.c": {
+   "repo": "ingame-emulation",
+   "src": "carts/versus/views.c",
+   "sha256": "8691ab353cac1b3aab76a5ea7008dbf745781076003a4df2a3c0859ce0d55824"
+  },
+  "carts/versus/views3d.c": {
+   "repo": "ingame-emulation",
+   "src": "carts/versus/views3d.c",
+   "sha256": "797a1f47f271f8bd2b73726dcfce4fbe0493a4a5a0ad1e85d6830f90bf490a8a"
+  },
+  "carts/versus/vs.h": {
+   "repo": "ingame-emulation",
+   "src": "carts/versus/vs.h",
+   "sha256": "45fedbe8dcd24bdca81c6e1948397fa5bc8bf437dfb66483a82c46ef6d398a28"
+  },
+  "carts/versus/xform.dsp": {
+   "repo": "ingame-emulation",
+   "src": "carts/versus/xform.dsp",
+   "sha256": "ae044e17c2462323bfae7008421acd965114270aedfcb60ec57d3f6389f073bf"
+  },
+  "carts/versus/xform.inc": {
+   "repo": "ingame-emulation",
+   "src": "carts/versus/xform.inc",
+   "sha256": "e2788396a7d7a03b83ac75b21767ffed068e96ba5037340e0ace895ae82dbbe2"
+  },
+  "host/fc85_bendmix.h": {
+   "repo": "ingame-emulation",
+   "src": "trials/uzdoom/engine/src/fc85/fc85_bendmix.h",
+   "sha256": "34ce5ab367caf0a3aece7256aae14bb9328854e9a38f91f287057aa07a94f58b"
+  },
+  "host/fc85_wasapi.cpp": {
+   "repo": "ingame-emulation",
+   "src": "trials/uzdoom/engine/src/fc85/fc85_wasapi.cpp",
+   "sha256": "dc5fa573ecc67f15eef7e2b3630e2e78727bc3afc2256414dbee5ed9ea72bf5c"
+  },
+  "host/fc85_wasapi.h": {
+   "repo": "ingame-emulation",
+   "src": "trials/uzdoom/engine/src/fc85/fc85_wasapi.h",
+   "sha256": "859795860ef293c20182b425e67a9afa5bf6962c8c8ed5f7561cc1612387f5bd"
+  },
+  "show/cues.txt": {
+   "repo": "ingame-emulation",
+   "src": "trials/uzdoom/mod/fc85cues-vs.txt",
+   "sha256": "14264f3d844f53abaf523e922d0b4221620545dfa79d57f0448a31278719ea46"
+  },
+  "show/desk-lcxl.json": {
+   "repo": "ingame-emulation",
+   "src": "trials/uzdoom/desk-lcxl.json",
+   "sha256": "46cc4e74aac1c948bcf5bd08f605f5cbc7a4be1e0e9ff87a3f2c0bb7d33e600a"
+  },
+  "snn/tools/live/live.py": {
+   "repo": "midi-seqgen",
+   "src": "tools/live/live.py",
+   "sha256": "6c279e221496b0564a8e646b5a99a165a0e5c4fef5530db4e6a243046dfce544"
+  },
+  "snn/tools/live/winmm.py": {
+   "repo": "midi-seqgen",
+   "src": "tools/live/winmm.py",
+   "sha256": "7cace0d0ea52d35a6ccc60b140604ec17d42436d85ec1fa83e8612a1b8704b82"
+  },
+  "snn/tools/model/extra.py": {
+   "repo": "midi-seqgen",
+   "src": "tools/model/extra.py",
+   "sha256": "3afa19151cba21571d74f118a7db9d0383647e5e1993d743d42dfeeb161c6e51"
+  },
+  "snn/tools/model/genre.py": {
+   "repo": "midi-seqgen",
+   "src": "tools/model/genre.py",
+   "sha256": "38e3669f1e1e67b117c8e459207a478962cc23104a8284015f3b334153479f0a"
+  },
+  "snn/tools/model/lead.py": {
+   "repo": "midi-seqgen",
+   "src": "tools/model/lead.py",
+   "sha256": "ee2d73dd24b6caa1ddb395cb1f2a98484e52c41f7fb1df35e1a3a350e1b4e120"
+  },
+  "snn/tools/model/patterns.json": {
+   "repo": "midi-seqgen",
+   "src": "tools/model/patterns.json",
+   "sha256": "ea3aa7dfc3db3a45c3985601049045f9853317ad8651347b3749244b1b2b0486"
+  },
+  "snn/tools/model/patterns.py": {
+   "repo": "midi-seqgen",
+   "src": "tools/model/patterns.py",
+   "sha256": "632320156ccdb784561c5a0d5f8a890273f6b173ac73f88997efb5f0a3c4829f"
+  },
+  "snn/tools/model/snn_np.py": {
+   "repo": "midi-seqgen",
+   "src": "tools/model/snn_np.py",
+   "sha256": "7797416ee535a5efd5da9643839efff8c9b466ac9854cabbf96996e794eac38d"
+  },
+  "snn/tools/model/synth.py": {
+   "repo": "midi-seqgen",
+   "src": "tools/model/synth.py",
+   "sha256": "3a62d7160c0b595d88763f34667ddd461f8385216f94124a58a9a41a77bcf430"
+  }
+ }
+}

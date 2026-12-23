@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>versus-sound（仮）｜fc85 2 台の音の卓</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="transport">
+    <button id="go" class="big" title="開演を待っているとき：始める。上演中：次の 8 小節の頭で次の章へ">▶ <span id="goText">始める</span></button>
+    <button id="standby" title="音を止めて、開演を待つ所に戻る">止めて戻る</button>
+    <button id="sandbox" title="章の流れを止めて、2 台を鳴る状態にする。音色や線を試すとき">試す</button>
+  </div>
+  <div class="clock" aria-live="off">
+    <span id="pos">--.-</span>
+    <label class="bpm"><input id="bpm" type="number" min="40" max="240" step="1" inputmode="numeric" aria-label="テンポ"> BPM</label>
+  </div>
+  <div class="tools">
+    <label>曲 <select id="source"><option value="snn">SNN</option><option value="table">曲の表</option></select></label>
+    <button id="mute" aria-pressed="false" title="SNN・曲の表を黙らせる。「試す」の間は、対戦の掛け合いの音も止めて、弾いた音だけにする">曲を黙らせる</button>
+    <label class="vol">音量 <input id="vol" type="range" min="0" max="100" value="100"></label>
+    <button id="rec" aria-pressed="false" title="音（WAV）と卓の動き（JSON）を takes/ に録る">● 録る</button>
+  </div>
+  <div id="conn" role="status">つないでいる…</div>
+</header>
+
+<nav id="chapters" aria-label="章"></nav>
+
+<main>
+  <section id="desk" aria-label="卓"></section>
+
+  <aside>
+    <div class="screens">
+      <figure><canvas id="scr0" width="320" height="240"></canvas>
+        <figcaption><b>A</b> 太鼓・低音 <span id="st0" class="st"></span><i class="meter"><i id="m0"></i></i></figcaption></figure>
+      <figure><canvas id="scr1" width="320" height="240"></canvas>
+        <figcaption><b>B</b> 旋律・和音 <span id="st1" class="st"></span><i class="meter"><i id="m1"></i></i></figcaption></figure>
+    </div>
+    <div id="bands" aria-hidden="true"></div>
+    <form id="cmd"><label for="line">手順</label>
+      <input id="line" autocomplete="off" spellcheck="false" placeholder="lane chop 2 ／ clock 150 4 ／ pat 0 stutter" list="hist"><datalist id="hist"></datalist>
+      <button>行う</button></form>
+    <ol id="log" aria-label="知らせ"></ol>
+  </aside>
+</main>
+
+<section id="more">
+  <div role="tablist">
+    <button role="tab" data-tab="wires" aria-selected="true">線とつまみの線</button>
+    <button role="tab" data-tab="pats" aria-selected="false">ベンドの型</button>
+    <button role="tab" data-tab="parts" aria-selected="false">音色と試し弾き</button>
+    <button role="tab" data-tab="midi" aria-selected="false">MIDI コントローラ</button>
+    <button role="tab" data-tab="info" aria-selected="false">様子</button>
+  </div>
+  <div id="tab-wires" role="tabpanel">
+    <p class="hint">台本（<code>show/cues.txt</code>）の <code>wire</code> と <code>dial</code> の全部。足して保存すると、ここに出る。ボタンは押している間だけ入る。</p>
+    <div id="wires" class="chips"></div><div id="dials"></div>
+  </div>
+  <div id="tab-pats" role="tabpanel" hidden>
+    <p class="hint">拍に合わせて動くベンドの型（<code>bendpat</code>）。押すと次の拍から繰り返し、もう一度で止まる。</p>
+    <div id="pats"></div>
+  </div>
+  <div id="tab-parts" role="tabpanel" hidden>
+    <p class="hint">部の音色とつまみを直に変える。SNN も同じ音色を鳴らす。先に「試す」を押すと、章の流れに邪魔されない。</p>
+    <div id="parts"></div>
+    <div class="play"><div id="piano" aria-label="鍵盤"></div><div id="drums"></div></div>
+    <label for="partlog">変えた分を台本に書くなら（<code>bar 0</code> の後ろなどに）</label>
+    <textarea id="partlog" readonly rows="3"></textarea>
+  </div>
+  <div id="tab-midi" role="tabpanel" hidden>
+    <p class="hint">なくても画面で全部できる。Launch Control XL（mk2、factory template 8）は選ぶだけ。ほかのコントローラは「覚えさせる」を押し、画面の口を押してから、本物のつまみやボタンを動かす。</p>
+    <label>装置 <select id="midi"></select></label> <button id="learn" aria-pressed="false">覚えさせる</button> <span id="learnSt"></span>
+  </div>
+  <div id="tab-info" role="tabpanel" hidden><dl id="stats"></dl><button id="reset">数え直す</button></div>
+</section>
+<script src="app.js"></script>
+</body>
+</html>

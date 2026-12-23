@@ -1,0 +1,2061 @@
+# 対戦の舞台 FC85VS の台本（docs/story/versus.md、docs/impl/uzdoom-stage.md §10）。すべて仮の案 [P]。
+# 座標は trials/uzdoom/versus_map.py（py versus_map.py で座標のめやすを出す）。書き方は fc85cues.txt の頭。
+#
+# 座標のめやす：丸い段の真ん中 (0, 128)、半径 176、高さ 24。まわりの廃液の溝は半径 208 まで。人物は段の真ん中を向いて立つ：
+# 席 0 は西 (-112, 128)、席 1 は東 (112, 128)（初めの 2 人は向き合う）、席 2 は北 (0, 240)、席 3 は南 (0, 16)。モニタの
+# 画面の中心は 席 0 (-79.3, 128)、席 1 (79.3, 128)、席 2 (0, 207.3)、席 3 (0, 48.7)、高さ 57、幅 16（人物の側を向く）。
+# 北の壁 y 640 に大きな画面 FC85BIG（16:9。x -192〜192、z 72〜252）。映す席は台本の big、卓の fc85big。既定は
+# big auto（番の席を小節の頭で切り替えて 1 つずつ映す）。4 分割（big 4）は場面で使う。
+# fc85 の台数は卓の fc85seat（-fc85seats N で始めから N 台）。席 0 が主の仮想機（FC85SCRN）。動いていない席の卓と人物は
+# 隠れていて、席が動き出すとテレポートの霧と一緒に出る（fc85_versus.zs）。
+# 席 4 は輪の外の演者の fc85（演奏用のカートリッジ carts/perform。DR-019）：大きな画面の下の床の卓（画面の線の真ん中
+# (0, 544.67)、高さ 32.7、人物はいない）。seat 4 start で動かし（カートリッジは CVAR fc85_aux_cart）、シーケンサ（台本の
+# seq、卓の fc85seq。曲の表は CVAR fc85_seq_file、carts/perform/mix.py が書く）が輪と同じクロックで曲を流す。曲は drone・
+# pulse・house・half・dnb・outro。seq cut 曲 1 は次の小節の頭で替え、seq play 曲 は今の曲の終わりで替える。
+# カメラは DOOM の文法（目の高さ一定、水平に見る。fc85_cam_doom）なので、look の高さは向きにだけ効く。
+#
+# 2 台だけの形（CVAR fc85_duo。DR-042。本番の形）：演者の fc85（席 4）はいない。A（席 0）が曲の太鼓・低音・粒、B（席 1）が旋律・
+# 和音を、対戦の画と掛け合いの音と一緒に鳴らす。見えている本体が、聞こえている本体で、曲げる本体。台本の seat 4 …・handover・
+# seq seat・pat 4 … は、その 2 台への手順に読み替わる（fc85_cues.zs の DuoExec。seat 4 start・stop・fade・gain は曲の大きさ）。
+# 形ごとに違う行は、頭に duo（2 台だけの形）か trio（演者の fc85 のある形）を付ける。
+
+group hall 1
+group stage 2
+group seat0 40
+group seat1 41
+group seat2 42
+group seat3 43
+group seats01 40,41
+group seats23 42,43
+group aux 44
+group pool 50
+group big 60
+# 大きな画面のほかのすべて（暗く落とす blackout、脈の pulse を外すときに）
+group dark 1,2,40,41,42,43,44,50
+
+onload fc85vs setup
+# MIDI の輪：台本の ring on|off、卓の fc85ring on|off
+
+# ---- 演者の卓（versus.md §04。fc85_versus.zs の FC85Play、fc85_bends.zs の FC85Bends）
+#   ctlchan チャンネル           この MIDI のチャンネルは輪に流さず、下の ctl で動かす
+#   ctl note|cc 番号 動作…       glitch 席 | fix 席 | seat+ | big 映し方 | scene 名前 | do 手順 & 手順 … | hold 線（押している間）|
+#                                long 秒 動作（押し続けて 秒 たったら）
+#   ctl knob 番号 動作…          つまみとフェーダー：dial 名前（下の dial）か、値が来るたびの動作（$v を値 0〜127、$u を 0〜1 に）
+#   glitch 段 命令 | 命令 …      崩れの段ごとのベンド点の命令（送った後に mode bend）。段どうしで設定が残らないよう、
+#                                頭で factory（設定を工場出荷に戻す）。pat 名前 で下のベンドの型を拍に合わせて流す
+#   fixwindow ms                 直すとき、聞こえている小節の頭からこの幅の内なら当たり
+#   meter 拍                     1 小節の拍の数
+# 割り当て [P]（2026-12-22 に組み直した。DR-030）：演者の卓は Novation Launch Control XL（mk2）。列ごとに 1 つの役で、左の 5 列は
+# 音楽（SNN。midi-seqgen の live.py が trials/uzdoom/desk-lcxl.json の割り当てで読む）、右の 3 列は音を曲げる（下の wire・dial）。
+# 卓は舞台が開いて live.py へも回す（fc85_ctl_thru）。舞台はチャンネル 15 に置き直す（fc85_ctl_device）ので、輪とぶつからない。
+#           1 太鼓     2 ベース   3 リード   4 変化       5 ジャンルと粒 6 音程        7 線のつなぎ替え 8 吠える
+#   上のつまみ 裏拍の量   音色       音色       モーフ       DnB           音程の揺れ    音色の線         吠える高さ
+#   中のつまみ 表拍キック 跳ね具合   音域       ざらつき     Trap          揺れの速さ    声の出口の線     映像を音に
+#   下のつまみ 連打の速さ 主音       音階       ビブラート   Baile         音を砕く      歌声の線（A・B） 吠えを絵に
+#   フェーダー 太鼓の密度 密度       密度       展開の量     粒の量        音程を落とす  つなぎの刻み     吠える
+#   上のボタン 消す       消す       消す       小節の繰返し 次のジャンル  1 オクターブ下 片側を切る       ひと吠え
+#   下のボタン 効果音     効果音 3 連 効果音 2・4 拍 作り直す 粒の入切      音を刻む      音色の入れ替え   テープを止める
+#   横のボタン Device・Mute：A・B を崩す   Solo・Record Arm：A・B を直す（小節の頭で押す）
+#   ▲ 全部を元に戻す（崩れ、型、線、つまみの線）  ▼ 曲げる相手（全部 → 演者 → A・B）
+#   ▶ 始める・次の章へ（0.35 秒の長押し）  ◀ 次の章の取り消し（1.5 秒の長押しで、終わりへ）
+# 6〜8 列のボタンは押している間だけ。つまみは左いっぱいで効かない。番号は factory template 8 のもの（2026-12-19 に本物の卓で確かめた）。
+
+ctlchan 15
+ctl note 105 glitch 0
+ctl note 106 glitch 1
+ctl note 107 fix 0
+ctl note 108 fix 1
+ctl cc 104 do restore all & bends off
+ctl cc 105 do target next
+ctl cc 106 do next cancel
+# 終わりのボタン：◀ を 1.5 秒押し続けると、どの章からでも、次の 8 小節の頭で最後の章（終わりの部屋。約 30 秒）へ。短く押せば取り消し
+ctl cc 106 long 1.5 do finish
+# 始まりのボタン：▶ の長押し。開演を待っていれば始め、上演中は次の章へ、終わった後は開演を待つ所へ戻す（DR-037）
+ctl cc 107 long 0.35 do go
+# 次のジャンルへは、8 小節かけて混ぜながら移る（DR-035）
+ctl note 57 do turn genre next snn morph 17=0,33=127,53=0 8 | snn morph 17=127,33=0,53=0 8 | snn morph 17=0,33=0,53=127 8
+ctl note 58 hold oct
+ctl note 90 hold chop
+ctl note 59 hold half
+ctl note 91 hold swap
+ctl note 60 hold bark
+ctl note 92 hold tape
+ctl knob 18 dial wob
+ctl knob 34 dial wobrate
+ctl knob 54 dial crush
+ctl knob 82 dial drop
+ctl knob 19 dial tone
+ctl knob 35 dial outs
+ctl knob 55 dial voice
+ctl knob 83 dial linegate
+ctl knob 20 dial howlpitch
+ctl knob 36 dial vmix
+ctl knob 56 dial howlpic
+ctl knob 84 dial howl
+# ほかの卓から（チャンネル 15 のノート 0〜24。本番の卓にはない）：画の型を直に、演者の fc85 の曲と型
+ctl note 0 do view desk
+ctl note 1 do view bars
+ctl note 2 do view ring
+ctl note 3 do view stripe
+ctl note 4 do view scope
+ctl note 5 do view grid
+ctl note 6 do view type
+ctl note 7 do view wire
+ctl note 8 do view echo
+ctl note 9 do view zoom
+ctl note 10 do seq cut drone 1
+ctl note 11 do seq cut pulse 1
+ctl note 12 do seq cut house 1
+ctl note 13 do seq cut half 1
+ctl note 14 do seq cut dnb 1
+ctl note 15 do seq cut outro 1
+ctl note 16 do seq stop now
+ctl note 17 do pat 4 drift
+ctl note 18 do pat 4 stutter
+ctl note 19 do pat 4 tapestop
+ctl note 20 do pat 4 off
+ctl note 21 do pat 4 swap
+ctl note 22 do pattoggle ring moji
+ctl note 23 do view road
+ctl note 24 do view duel
+
+# ---- 叩くベンド（DR-030 [P]。書き方は zscript/fc85_bends.zs の頭、重ね方は engine/src/fc85/fc85_bendmix.h）
+#   wire 名前 先 [prio= gate= tail=] 命令 | …        ボタンの線（押している間だけ）
+#   dial 名前 先 [prio= gate= tail=] 命令の型 か pick 命令 ; 命令 ; …   つまみの線   dial 名前 num 値…   値だけのつまみ
+# 先：pic どの席も（画）、snd 曲げる相手（音）、side 曲げる相手のうち曲を残す側（A・B。演者だけを選んだら演者）。2 台だけの形の
+# 曲げる相手は A と B → A（太鼓・低音）→ B（旋律・和音）で、両方のときの side は B（A の太鼓と低音を残す）。
+# 音の線は、演者の曲（carts/perform の house・dnb）に当てて、離したら元に戻るものを選んだ。DOC の波形の線のうち A12=1、
+# D0〜D3=0、D6=0 は、読む値が 0 になって鳴っている声が止まり、離しても次の音符まで欠けたままになるので使わない。
+
+# 音：6 列目（音程）
+dial wobrate num 96 3 log
+dial wob snd prio=20 pitch lfo %(0,1) $wobrate(96,3,log)
+dial crush snd prio=30 pick ; docbus A0=1 ; docbus A0=1,A1=1 ; docbus A0=1,A1=1,A2=1 ; docbus A0=1,A1=1,A2=1,A3=1
+dial drop snd prio=20 pitch %(0,-3)
+wire oct snd prio=20 pitch -1
+# 声の出口の線 4 本を 1 に押さえると無音（離すと曲は途切れない）。8 分の中で 16 分ずつ切る
+wire chop snd prio=90 gate=12 docca CA0=1,CA1=1,CA2=1,CA3=1 | adpcm RESET=1
+
+# 音：7 列目（線のつなぎ替え）。フェーダー（つなぎの刻み）は、つまみの線を拍に合わせて入り切り：つなぎっぱなし・1 拍・8 分・16 分・32 分
+dial linegate num 0 24 12 6 3
+dial tone snd prio=40 gate=linegate pick ; docbus A13=A14,A14=A13 ; docbus D7=D6,D6=D7 ; docbus D6=D3,D3=D6 ; docbus A3=A4,A4=A3,D7=Z
+dial outs snd prio=40 gate=linegate pick ; docca CA1=Z ; docca CA0=CA1,CA1=CA0 ; docca CA2=CA1 ; sig one
+dial voice 0,1 prio=40 gate=linegate pick ; adpcm D3=0 ; adpcm D3=D2,D2=D3 ; adpcm RESET=Z ; adpcm RESET=D0
+wire half snd prio=60 docca CA0=1
+wire swap snd prio=60 docbus A13=A14,A14=A13 | docca CA0=CA1,CA1=CA0
+
+# 音：8 列目（吠える）。出口から DOC の入口へ帰還。抵抗が小さいほど強く（つまみの 4 割ほどから吠える）、コンデンサで高さが決まる
+# （1 µF で約 90 Hz、0.1 µF で約 740 Hz、15 nF で約 2.8 kHz）。~ は席ごとに 1 % ずつずらす（同じ高さで打ち消し合わない）。
+# 吠えると画も崩れる（音を映像に。赤紫の帯）。大きさは場面 setup の seat 席 limit が抑える。音が残るよう先は side
+dial howlpitch num 0 1
+dial howl side prio=40 fb doc %(20000,4000,log) $howlpitch(1e-6,15e-9,log)~ | amix r=%(0.03,0.4) b=%(0.03,0.4)
+dial vmix snd prio=40 vmix %(0.05,0.6)
+dial howlpic pic prio=50 amix r=%(0,0.7) b=%(0,0.7)
+wire bark side prio=70 fb doc 4600 $howlpitch(1e-6,15e-9,log)~ | amix r=0.4 b=0.4
+wire tape snd prio=80 pitch stop 2
+
+# 画（VJ の卓。どの席にも一緒に効く）：ボタンの線は「叩く刻み」で拍に合わせて入り切りし、「叩いた余韻」で離した後に細って消える
+dial tapgate num 0 24 12 6 3
+dial taptail num 0 12 24 48 96
+wire magenta pic prio=50 gate=tapgate tail=taptail rgb R3=1,B3=1
+wire cyan pic prio=50 gate=tapgate tail=taptail rgb R3=0,G3=1,B3=1
+wire wash pic prio=50 gate=tapgate tail=taptail vdata D3=1,D7=1,D11=1,D15=1
+wire unravel pic prio=50 gate=tapgate tail=taptail vdata D3=D4,D4=D3,D9=D10,D10=D9
+wire kana pic prio=50 gate=tapgate tail=taptail char A10=1
+wire kanji pic prio=55 gate=tapgate tail=taptail char A13=1,A12=1
+wire split pic prio=50 gate=tapgate tail=taptail csync hsync=1
+wire pour pic prio=50 gate=tapgate tail=taptail csync vsync=1
+# つまみの線：色を回す（色副搬送波をずらす。テレビの引込みの ±500 Hz の内）、横へずらす（映像のクロック。右の端は引込みの外で裂ける）、
+# 絵を揺らす（映像のクロックを 1 拍で 2 回揺らす）、字の線（文字 ROM）
+dial hue pic prio=40 clock sc %(3579565,3580025)
+dial slide pic prio=40 video %(0,900000)
+dial shake pic prio=40 video lfo %(0,500000) 12
+dial glyph pic prio=40 pick ; char A10=1 ; char A12=1 ; char A13=1,A12=1 ; char A14=1 ; char A14=1,A13=1,A12=1 ; char A1=A2,A2=A1
+
+# ---- VJ の卓（DR-023・DR-030 [P]。fc85_vj.zs）：VJ は Launch Control 3 で、画を叩き、カメラと場面を選ぶ。舞台は卓を DAW モードに
+# する（ボタンは押すと 127、離すと 0。つまみは絶対値だが細かいので、相対に読んで 3 倍に進める）。チャンネルは 14 に置き直す。
+#   8 つのボタンは面で役が替わる（今の面は LED の色と卓の画面に出る）：
+#     tap   基板を叩く（始めの面。押している間）：赤紫 青緑 色を飛ばす 絵をほどく カナ 漢字 横に割る 縦に流す
+#     cam   カメラ（Function の Solo/Arm か Mute/Select で行き来。拍の頭で切る。今の枠をもう一度押すと手を離す）：
+#           引き 二人 A の側 B の側 A の画面 B の画面 大きな画面 章の見せ物
+#     scene 場面（Shift を押している間。次の小節の頭で替わり、16 小節か次の章まで持つ）：
+#           打ち合い 潜る 走る道 対決 荒れ地 録音の機械 柱・輪・波… 章のまま
+#   Page ∧ 白く光る   Page ∨ 黒く落とす（押している間）   Track ◀ ▶ fc85 の画を前・次（Shift と一緒なら大きな画面に映すもの）
+#   上のつまみ 寄る カメラの速さ 画面を重ねる 拍の光 暗く 画面の裂け 砂嵐 うなり
+#   下のつまみ 色を回す 横へずらす 絵を揺らす 字の線 叩く刻み 叩いた余韻 球の大きさ 球の歪み
+# Page・Track・Function・Shift の番号は Launch Control 3 の手引きに載っていないので、XL 3 の番号を仮に使う（Shift 63、Solo/Arm 65、
+# Mute/Select 66、Track ◀ 103・▶ 102、Page ∧ 106・∨ 107）。本物の卓で違ったら、押すと手もとの表示と卓に「割り当てのない CC 番号」と
+# 出るので、下の番号を直す。
+vjchan 14
+vjturn 3
+face tap cam
+vj btn 37 @tap hold magenta
+vj btn 38 @tap hold cyan
+vj btn 39 @tap hold wash
+vj btn 40 @tap hold unravel
+vj btn 41 @tap hold kana
+vj btn 42 @tap hold kanji
+vj btn 43 @tap hold split
+vj btn 44 @tap hold pour
+vj btn 37 @cam slot 1
+vj btn 38 @cam slot 2
+vj btn 39 @cam slot 3
+vj btn 40 @cam slot 4
+vj btn 41 @cam slot 5
+vj btn 42 @cam slot 6
+vj btn 43 @cam slot 7
+vj btn 44 @cam slot 8
+vj btn 37 @scene do atbar vjview rally
+vj btn 38 @scene do atbar vjview dive
+vj btn 39 @scene do atbar vjview drive
+vj btn 40 @scene do atbar vjview clash
+vj btn 41 @scene do atbar vjview range
+vj btn 42 @scene do atbar vjview tape
+vj btn 43 @scene do atbar vjview bars,ring,scope,grid,zoom,wire,echo,type,stripe
+vj btn 44 @scene do atbar vjview chapter
+vj btn 63 shift scene
+vj btn 65 do vjface next
+vj btn 66 do vjface next
+vj btn 106 white
+vj btn 107 black
+vj btn 103 @tap do vjview prev
+vj btn 102 @tap do vjview next
+vj btn 103 @cam do vjview prev
+vj btn 102 @cam do vjview next
+trio vj btn 103 @scene do turn big prev big auto | big 0 | big 1 | big 2 0 1 | big aux
+duo vj btn 103 @scene do turn big prev big auto | big 0 | big 1 | big 2 0 1
+trio vj btn 102 @scene do turn big next big auto | big 0 | big 1 | big 2 0 1 | big aux
+duo vj btn 102 @scene do turn big next big auto | big 0 | big 1 | big 2 0 1
+vj cc 13 fov 1 0.4 log
+vj cc 14 speed 1 4 log
+vj cc 15 overlay 0 1
+vj cc 16 flash 0 1
+vj cc 17 dim 0 1
+vj cc 18 tear 0 1
+vj cc 19 noise 0 1
+vj cc 20 hum 0 1
+vj cc 21 dial hue
+vj cc 22 dial slide
+vj cc 23 dial shake
+vj cc 24 dial glyph
+vj cc 25 dial tapgate
+vj cc 26 dial taptail
+vj cc 27 vizsize 1 2.5 log
+vj cc 28 wobble 1 3
+vjlight hall stage
+
+# ---- 卓の LED（2026-12-20 [P]、割り当ては DR-030、光り方は DR-034。fc85_led.zs。書き方はその頭）。どちらの卓も同じ決まり：
+#   消えている＝押しても何も起きない   薄い＝待っている（使える）   明るい＝効いている・鳴っている   点滅＝今が押し時・次の頭待ち
+# 点滅は拍に合わせる。卓へは CVAR fc85_ctl_out（uzdoom.py と start.bat の既定は xl=Launch Control XL,vj=MIDIOUT2 (LC3 1 MIDI)）で出す。
+# 演者の卓（Launch Control XL。LED は赤・緑・その混ぜた黄（アンバー）の 3 色で、横のボタンは黄、矢印は赤だけ）：
+#   緑＝音楽（1〜4 列）  黄（アンバー）＝ジャンルと粒（5 列）  赤＝基板を曲げる（6〜8 列）
+#   太鼓・ベース・リードを消すボタンは、SNN がその部の音を出すたびに緑で光る。止めると赤
+#   ジャンルのつまみ 3 つは、今鳴っているジャンルだけが明るい（ボタンで替えても付いてくる）
+#   ▲：何かが効いている・崩れている間だけ点く   ▼：曲げる相手（薄い＝全部、小節に 1 回光る＝演者の 1 台、2 回＝A・B の 2 台）
+#   ▶：章の中は薄く、目安の 8 小節前から小節の頭で光り、目安を越えたら点滅、決まったら点きっぱなし   ◀：取り消せる間だけ点く
+#   横の Device・Mute（崩す）：崩れていれば明るい   Solo・Record Arm（直す）：崩れている間、小節の頭の直せる幅だけ明るい（押す頃合い）
+leddev xl xl 15 15
+led xl cc 13 green value
+led xl cc 14 green value
+led xl cc 15 green value
+led xl cc 16 green value
+led xl cc 17 amber genre 121
+led xl cc 18 red dial wob
+led xl cc 19 red dial tone
+led xl cc 20 red with howl bark
+led xl cc 29 green value
+led xl cc 30 green value
+led xl cc 31 green value
+led xl cc 32 green value
+led xl cc 33 amber genre 122 on
+led xl cc 34 red with wob
+led xl cc 35 red dial outs
+led xl cc 36 red dial vmix
+led xl cc 49 green value
+led xl cc 50 green fixed
+led xl cc 51 green fixed
+led xl cc 52 green value
+led xl cc 53 amber genre 123
+led xl cc 54 red dial crush
+led xl cc 55 red dial voice
+led xl cc 56 red with howl bark
+led xl note 41 green/red part 10
+led xl note 42 green/red part 1
+led xl note 43 green/red part 2
+led xl note 44 amber toggle
+led xl note 57 amber press
+led xl note 58 red hold oct
+led xl note 59 red hold half
+led xl note 60 red hold bark
+led xl note 73 green press
+led xl note 74 green press
+led xl note 75 green toggle
+led xl note 76 amber press
+led xl note 89 green toggle on
+led xl note 90 red hold chop
+led xl note 91 red hold swap
+led xl note 92 red hold tape
+led xl note 105 yellow glitch 0
+led xl note 106 yellow glitch 1
+led xl note 107 yellow fix 0
+led xl note 108 yellow fix 1
+led xl cc 104 red restore
+led xl cc 105 red target
+led xl cc 106 red cancel
+led xl cc 107 red next
+
+# VJ の卓（Launch Control 3）：色は役、白は「今それ」。面ごとに色が変わるので、今の面は色で分かる：
+#   叩く面＝画に出る色の並び（染める・ほどく・字・同期）   カメラの面＝水色   場面の面（Shift）＝紫
+#   押している線・今の枠・今の場面は白。手で持っているカメラの枠は橙、次の拍・小節を待つ枠と場面は点滅
+#   つまみ：水色＝カメラ、紫・白＝重ねる・光・暗く、アンバー＝DOOM の画面の崩れ、赤＝基板、橙＝叩き方（刻みは、その速さで点滅）、青緑＝音の球
+leddev vj lc3 14
+led vj btn 37 @tap magenta/white hold magenta
+led vj btn 38 @tap cyan/white hold cyan
+led vj btn 39 @tap white hold wash
+led vj btn 40 @tap green/white hold unravel
+led vj btn 41 @tap yellow/white hold kana
+led vj btn 42 @tap yellow/white hold kanji
+led vj btn 43 @tap red/white hold split
+led vj btn 44 @tap red/white hold pour
+led vj btn 37 @cam sky/white/orange slot 1
+led vj btn 38 @cam sky/white/orange slot 2
+led vj btn 39 @cam sky/white/orange slot 3
+led vj btn 40 @cam sky/white/orange slot 4
+led vj btn 41 @cam sky/white/orange slot 5
+led vj btn 42 @cam sky/white/orange slot 6
+led vj btn 43 @cam sky/white/orange slot 7
+led vj btn 44 @cam sky/white/orange slot 8
+led vj btn 37 @scene purple/white view rally
+led vj btn 38 @scene purple/white view dive
+led vj btn 39 @scene purple/white view drive
+led vj btn 40 @scene purple/white view clash
+led vj btn 41 @scene purple/white view range
+led vj btn 42 @scene purple/white view tape
+led vj btn 43 @scene purple/white press
+led vj btn 44 @scene purple/white viewchap
+led vj cc 13 sky value
+led vj cc 14 sky value
+led vj cc 15 purple value
+led vj cc 16 white value
+led vj cc 17 white value
+led vj cc 18 amber value
+led vj cc 19 amber value
+led vj cc 20 amber value
+led vj cc 21 red dial hue
+led vj cc 22 red dial slide
+led vj cc 23 red dial shake
+led vj cc 24 red dial glyph
+led vj cc 25 orange gate tapgate
+led vj cc 26 orange value
+led vj cc 27 cyan value
+led vj cc 28 cyan value
+ledname vj 13 ZOOM
+ledname vj 14 CAM SPEED
+ledname vj 15 OVERLAY
+ledname vj 16 BEAT FLASH
+ledname vj 17 DIM
+ledname vj 18 TEAR
+ledname vj 19 NOISE
+ledname vj 20 HUM
+ledname vj 21 HUE
+ledname vj 22 SLIDE
+ledname vj 23 SHAKE
+ledname vj 24 GLYPH
+ledname vj 25 TAP GATE
+ledname vj 26 TAP TAIL
+ledname vj 27 SPHERE SIZE
+ledname vj 28 SPHERE WOBBLE
+
+# 崩れの段（DR-019 [P]）：1 揺れ、2 跳ね、3 崩落。どの段も拍に合わせて動くベンドの型（下）で、直すと小節の頭で戻る
+# 2026-12-20 [P]：使っていなかったベンド点を足した（fc85 の仕様書 §11）。1 に RGB の線の入れ替え（色が回る）、2 にそれを
+# 広げて DOC の番号の線（声の割り当てが崩れる）、3 に VRAM のデータの線の入れ替え（画が崩れる）と DSP の入口の FIFO（音が
+# 欠ける）。重さ（docs/impl/uzdoom-stage.md §10）：映像のクロックを動かす型（stutter・crash）は、それだけで開発機でも 2 台の
+# 仮想機が遅れる（間に合わなかった組 1〜3 %）。浮いた線（vdata の Z）と複合同期（csync）は、それに重ねると遅れが 2〜4 倍に
+# なるので段に入れない。ACRTC の線（acrtcbus）は VRAM を書き崩し、直しても画が戻らないので使わない
+# 2026-12-21 [P]（ベンドの見本帳 carts/versus/bendcat.py で見比べて。docs/impl/uzdoom-stage.md §10）：型は始めに色副搬送波を
+# 元の値の外の発振器にする（FC85Play.StartPattern）ので、映像のクロックを動かしても白黒にならない（1・2 の RGB の線の入れ替えも
+# 見える）。2 に MSM5205 の線 D3=0（声が片側に張り付く）、3 に MSM5205 の RESET を D0 に（声が 8 Hz ほどで途切れる）。
+# 3 の文字 ROM と VRAM のデータの線は型 crash の中に移した（拍で漢字に化け、色が淡くなる）
+glitch 1 factory | rgb R3=B3,B3=R3 | pat drift
+glitch 2 factory | rgb R3=B3,B3=R3,R2=B2,B2=R2 | docca CA0=1 | adpcm D3=0 | pat stutter
+glitch 3 factory | fifo dsp_in empty=1 | adpcm RESET=D0 | pat crash
+fixwindow 150
+meter 4
+
+# ---- ベンドの型（DR-019 [P]）：崩れの段の pat、台本の pat 席 名前|off（off は工場出荷に戻す）。型は次の拍の頭（名前と
+# 拍の数の後ろに bar を付けた型は次の小節の頭）から繰り返し、拍は型の頭から数える。中の書き方：
+#   拍 命令…                                   その拍でベンド点の命令（fc85 の仕様書 §11）
+#   ramp 拍0 拍1 刻み 命令の頭… 値0 値1        拍0〜拍1 を刻みの数で、値0 から値1 へ（両方が正なら比で）
+#   sine 拍0 拍1 刻み 命令の頭… 中 幅 回数     拍0〜拍1 に、中のまわりを幅で回数だけ揺らす
+# 映像のクロック（21.47727 MHz）は止めない（止めると VRAM が崩れて、直した後も縞が残る。tools/previz/boards.py の案 E）。
+# 21 MHz の近くでは色がずれて横の筋、離すほど同期が外れて裂け、流れ、30 MHz では砂嵐。DOC のクロックは鳴っている音の
+# 音程そのもの（8 MHz が元、4 MHz で 1 オクターブ下）、adpcm は声の席（席 2）の標本化の時計（384 kHz が元）、char は
+# 文字 ROM の線（字が化ける）、docbus は DOC の波形 RAM の線（音色が変わる）、sig one は DOC の出口の片側
+# 2026-12-22 [P]：stutter・swap の波形の線を A12=1 から替えた（A12=1 は鳴っている声が止まり、離しても次の音符まで欠けたままだった）。
+# 2026-12-21 [P]：型は始めに色副搬送波を元の値の外の発振器にする（FC85Play.StartPattern。映像のクロックを動かしても色が残る。
+# テレビの水平の引込みは ±3.2 %（20.8〜22.2 MHz）で、その外では裂ける）。文字 ROM の線の A10=1 は半角カナ、A12=1 はひらがな、
+# A13・A12=1 と A14・A13・A12=1 と A14=1 は漢字の区（上演用の文字 ROM で漢字を足した枠。carts/charrom）に化ける。
+# rgb はエンコーダの前の色の線、vdata は画素の色の番号の線（D3・D7・D11・D15 が 4 画素の bit 3）、docca は DOC の声の出口の線
+
+# 揺れ：テープのように音程がゆっくり揺れ、色がずれて回る（2 小節で 1 回り）
+bendpat drift 8
+  sine 0 8 33 clock video 21.43e6 0.04e6 1
+  sine 0 8 33 clock doc 8e6 0.22e6 2
+  sine 0 8 17 clock adpcm 384000 24000 2
+end
+
+# 跳ね：16 分ごとに音程が跳び、拍ごとに画が横にずれて字がカナと漢字に化け、波形の表の頁が替わる。4 拍目の裏で一瞬だけ砂嵐
+bendpat stutter 4
+  0     clock doc 8e6
+  0.25  clock doc 6e6
+  0.5   clock doc 8e6
+  0.75  clock doc 10.68e6
+  1     clock doc 8e6
+  1.25  clock doc 5.34e6
+  1.5   clock doc 12e6
+  1.75  clock doc 8e6
+  2     clock doc 4e6
+  2.25  clock doc 8e6
+  2.5   clock doc 6e6
+  2.75  clock doc 9e6
+  3     clock doc 8e6
+  3.25  clock doc 12e6
+  3.5   clock doc 2.67e6
+  3.75  clock doc 8e6
+  0     clock adpcm 384000
+  1.25  clock adpcm 256000
+  1.5   clock adpcm 512000
+  2     clock adpcm 192000
+  2.25  clock adpcm 384000
+  3.25  clock adpcm 576000
+  3.75  clock adpcm 384000
+  0     clock video 21.1e6
+  0     char A10=1
+  1     clock video 20.9e6
+  1     char normal
+  1     docbus A0=1,A1=1
+  2     clock video 21.35e6
+  2     char A13=1,A12=1
+  2     docbus normal
+  3     clock video 21.7e6
+  3     char normal
+  3.5   clock video 30e6
+  3.625 clock video 21.1e6
+end
+
+# 崩落：小節ごとに音がテープのように落ちて止まりかけ（頭で戻る）、画が揺れて字が漢字に化け、VRAM のデータの線で崩れ、
+# 4 拍目で色が淡くなって一瞬裂ける。波形 RAM の線で音色が崩れる（揺れはテレビの引込みの内。前は外れて 2 小節ずっと雑音だった）
+bendpat crash 4
+  0 sig one
+  0 docbus A0=1
+  2 docbus normal
+  2 docbus D5=1
+  3 docbus A0=1,D5=1
+  0 char normal,A14=1,A13=1,A12=1
+  2 char normal,A14=1
+  0 vdata normal,D3=D4,D4=D3,D9=D10,D10=D9
+  3 vdata normal,D3=1,D7=1,D11=1,D15=1
+  3.55 clock video 30e6
+  ramp 0 3.75 24 clock doc 8e6 1.5e6
+  ramp 0 3.75 16 clock adpcm 384000 96000
+  sine 0 4 25 clock video 21.4e6 0.5e6 2
+end
+
+# テープ止め：1 小節かけて音程が落ちて止まりかけ、画が横にずれていく（頭で戻る。映像のクロックはテレビの引込みの内）。
+# 演者の fc85 の曲の替わり目に
+bendpat tapestop 4 bar
+  ramp 0 3.9 32 clock doc 8e6 0.8e6
+  ramp 0 3.9 16 clock video 21.47e6 20.9e6
+end
+
+# 2026-12-21 [P]：崩れの段に入れていない型（流れと、ほかの卓のノート 21・22 から。前は演者の卓の矢印）。
+# tint は色が付くだけで弱い（ユーザー、2026-12-21）ので卓に置かない（pat 席 tint で動く）
+# 字化け：2 拍ごとに半角カナ、漢字、ひらがな、漢字、漢字に化ける（音は変わらない）
+bendpat moji 8
+  0 char normal,A10=1
+  2 char normal,A13=1,A12=1
+  4 char normal,A12=1
+  6 char normal,A14=1,A13=1,A12=1
+  7 char normal,A14=1
+end
+
+# 色の洗い：拍の頭の半拍ずつ、赤紫、淡い色（色の番号の bit 3）、青緑、赤に染まり、4 拍目の裏は色の粒（音は変わらない）
+bendpat tint 4
+  0   rgb normal,R3=1,B3=1
+  0.5 rgb normal
+  1   vdata D3=1,D7=1,D11=1,D15=1
+  1.5 vdata normal
+  2   rgb normal,R3=0,G3=1,B3=1
+  2.5 rgb normal
+  3   rgb normal,R3=1,R2=1,G3=0
+  3.5 rgb normal,R0=Z,G0=Z,B0=Z,R1=Z
+end
+
+# 入れ替え：拍ごとに波形の表の頁（楽器の音色が別の楽器の波形になる）、声の出口（左右）が入れ替わり、4 拍目は声が散る（音程は
+# 変わらない。画は変わらない。演者の fc85 はオシレータ o を出口 CA o に置くので、CA0⇔CA1 で左右がそっくり入れ替わる）
+bendpat swap 4
+  0    docbus A13=A14,A14=A13
+  1    docbus normal
+  1    docca CA0=CA1,CA1=CA0
+  2    docca normal
+  2    docbus A3=A4,A4=A3
+  3    docbus normal
+  3    docca CA1=Z
+  3.75 docca normal
+end
+
+# ---- 音に応える DOOM の側の見せ物（DR-020 [P]。zscript/fc85_viz.zs、docs/impl/uzdoom-stage.md §10「音の球と画面の崩れ」）
+# 特徴（0〜1）：level（全体の大きさ）、band 番号（0〜15、40 Hz〜12 kHz）、low・mid・high、kick（低い音の立ち上がり）、
+# beat・bar（拍・小節の頭で 1）、glitch（輪の席の崩れのいちばん深い段 ÷ 3）、aux（演者の fc85 の崩れ ÷ 3）、deep（輪の席の
+# どれかが 3 段）、pat 型（どれかの席でそのベンドの型が動いている）、one（いつも 1）。値は 下 + (上 − 下) × 特徴 で、同じ
+# 名前の行は足す。
+#
+# 画面の後処理（compmap 名前 特徴 [番号|型] 下 上。手順 comp on|off [秒]）：DOOM の画にコンポジットの映像信号らしい崩れ
+# （shaders/fc85comp.fp。CompositeSim の見た目の近似）。noise 雪、jitter 同期の揺れ、tear 行の裂け、roll 垂直の流れ（1 秒に
+# 何画面。止まると画面の頭に戻る）、hum ハムの帯、chroma 色のにじみ。崩れのベンドの型と一緒に崩れる
+# comp base 掛かり [名前=値 …] はいつも薄く乗せておく分（場面 setup。dots は色の境目に並ぶ点と細かい模様の偽の色。DR-032）
+compmap noise kick 0 0.22
+compmap noise glitch 0 0.35
+compmap noise pat crash 0 0.4
+compmap jitter high 0 0.35
+compmap jitter glitch 0 0.6
+compmap tear pat stutter 0 0.8
+compmap tear pat crash 0 0.5
+compmap roll pat crash 0 1.6
+compmap roll pat tapestop 0 0.5
+compmap hum low 0 0.45
+compmap chroma mid 0 0.3
+compmap chroma pat drift 0 0.7
+compmap chroma deep 0 0.5
+#
+# OSC（oscmap /宛名 特徴 [番号|型] 下 上。手順 osc on|off）：送り先は CVAR fc85_osc_out（host:port。空なら送らない）。
+# 下は CompositeSim の OBS のフィルタ（「外部からの操作を受ける (OSC)」、既定のポート 9000）の項目の例で、DOOM の窓を OBS で
+# 録るか流すときに、フィルタの雑音とハムと同期を音に合わせる（送っている項目は OBS の画面で動かしても毎 tic 上書きされる）。
+# 値は UI の単位（noise・hum_v は mV、h_hold は %、hue は度）
+oscmap /compositesim/noise kick 0 30
+oscmap /compositesim/noise glitch 0 60
+oscmap /compositesim/hum_v low 0 60
+oscmap /compositesim/h_hold pat stutter 0 1.2
+oscmap /compositesim/hue pat drift 0 25
+
+# ---- ショット
+
+# 広間の南から、丸い段と大きな画面をゆっくり寄る
+shot vs_wide
+  key 0 -440 110 fov=75
+  key 0 -300 96 t=24
+  look 0 300 110
+  sway 0.3
+end
+
+# 段のまわりを回る（4 台のとき）
+shot vs_orbit
+  orbit 0 128 56 280 84 6 start=270
+end
+
+# 南から、向き合う 2 人を横から（真ん中に背中合わせのモニタ）
+shot vs_face
+  key 0 -64 66 fov=62
+  look 0 128 56
+  sway 0.3
+end
+
+# 席 0・1 の人物の右の肩越しに、その席のモニタ
+shot vs_back0
+  key -150 76 74 fov=68
+  look -79 128 57
+  sway 0.4
+end
+
+shot vs_back1
+  key 150 180 74 fov=68
+  look 79 128 57
+  sway 0.4
+end
+
+# 席 0・1 の人物を斜め前から（崩す・直すの反応。fc85_versus.zs の FC85VsPlayer）
+shot vs_react0
+  key -40 66 64 fov=64
+  look -112 128 52
+  sway 0.3
+end
+
+shot vs_react1
+  key 40 190 64 fov=64
+  look 112 128 52
+  sway 0.3
+end
+
+# 席ごとのモニタだけ（fc85 の世界だけを見せる寄り）
+shot vs_screen0
+  key -95.3 128 57 fov=60
+  look -79.3 128 57
+end
+
+# A のモニタの画面だけ（開演を待つ間と、起動の画面）。画面の幅 16 に、寄りの幅がほぼそろう
+shot vs_boot
+  key -93.2 128 57 fov=60
+  look -79.3 128 57
+end
+
+shot vs_bootpush
+  key -93.2 128 57 fov=60
+  key -94.6 128 57 fov=60 t=9
+  look -79.3 128 57
+end
+
+# 1 章の頭：モニタから引いて、A の肩越しへ
+shot vs_open
+  key -94.6 128 57 fov=60
+  key -112 100 62 fov=64 t=1.9
+  key -150 76 74 fov=68 t=2.1
+  look -79 128 57
+end
+
+shot vs_screen1
+  key 95.3 128 57 fov=60
+  look 79.3 128 57
+end
+
+shot vs_screen2
+  key 0 223.3 57 fov=60
+  look 0 207.3 57
+end
+
+shot vs_screen3
+  key 0 32.7 57 fov=60
+  look 0 48.7 57
+end
+
+# 大きな画面の正面（大会の画面）
+shot vs_big
+  key 0 350 162 fov=80
+  look 0 640 162
+end
+
+# 段の南から、2 人の向こうに大きな画面
+shot vs_stage
+  key 0 -150 92 fov=72
+  key 0 -110 92 t=20
+  look 0 640 120
+  sway 0.3
+end
+
+# 段の前を東から西へ流す
+shot vs_dolly
+  key 300 -100 70 fov=75
+  key -300 -100 70 t=16
+  look 0 128 56
+  ease linear
+end
+
+# 演者の fc85 の画面の寄り（大きな画面の下の卓）
+shot vs_aux
+  key 0 528.67 32.7 fov=60
+  look 0 544.67 32.7
+end
+
+# 段の北の縁から、演者の fc85 の卓と、その上の大きな画面
+shot vs_auxwide
+  key 60 360 70 fov=74
+  key -60 360 70 t=18
+  look 0 560 80
+  sway 0.3
+end
+
+# 演者の卓のモニタの右に 7 枚ばらして積んだ fc85 の盤（部品込みの 3D の形。art/fc85board.py、versus_map.py の
+# BOARD_LAYOUT。置いた所は x 11.5〜33.5、y 541〜567、卓の上 24.4、山の上は約 26.5）に、手前の左上から寄りながら右へ
+# 流す。机の上の物を見るので仰角を保つ（keeppitch）
+shot vs_board
+  key 12 527 38 fov=55
+  key 30 529 35 t=12
+  look 22.6 553 25
+  keeppitch
+  ease linear
+end
+
+# 音の球（viz。段の真ん中の上 z 210 に浮かぶポリゴンの球）を同じ高さから回って見る。DOOM の文法でカメラは水平にしか見ないので、
+# 球の高さを飛ぶ
+shot vs_viz
+  orbit 0 128 210 190 0 9 start=250
+end
+
+# 南の遠くから、段の上の球と、その向こうの大きな画面
+shot vs_vizwide
+  key 40 -380 170 fov=70
+  key -40 -330 170 t=20
+  look 0 300 170
+  sway 0.2
+end
+
+# ---- 飽きさせないためのショット（DR-031 [P]）：引きと肩越しばかりだったので、寄り・真上・見上げを足した
+
+# 広間の南西の隅から、段と大きな画面を斜めに（引き）
+shot vs_corner
+  key -420 -320 60 fov=60
+  key -360 -300 60 t=18
+  look 60 300 90
+end
+
+# 段の縁の床すれすれから、2 人を見上げるように
+shot vs_low
+  key 40 -36 34 fov=78
+  key -40 -36 34 t=16
+  look 0 200 60
+end
+
+# 真上から（DOOM の見取り図のように）。下を見るので仰角を保つ
+shot vs_top
+  key 0 120 316 fov=80
+  look 0 124 0
+  keeppitch
+end
+
+# 席 0・1 の人物の兜の寄り（少しずつ寄る）
+shot vs_helm0
+  key -72 102 68 fov=54
+  key -80 106 68 t=8
+  look -112 128 66
+end
+
+shot vs_helm1
+  key 72 154 68 fov=54
+  key 80 150 68 t=8
+  look 112 128 66
+end
+
+# 段の手前を横へ流して、2 つの卓を続けて見る
+shot vs_slide
+  key -150 40 60 fov=66
+  key 150 40 60 t=8
+  look 0 128 57
+end
+
+# 大きな画面：いっぱいに、斜めから、真下から見上げて
+shot vs_bigclose
+  key 0 455 162 fov=80
+  look 0 640 162
+end
+
+shot vs_bigside
+  key -220 470 120 fov=80
+  key -180 440 120 t=12
+  look 40 640 150
+end
+
+shot vs_biglow
+  key 0 470 20 fov=92
+  look 0 640 150
+  keeppitch
+end
+
+# 大きな画面から、段の上を越えて広間の奥まで、まっすぐ引く（7 章の終わり）
+shot vs_pull
+  key 0 430 150 fov=78
+  key 0 -470 120 fov=66 t=19
+  look 0 640 150
+end
+
+# 終わりの章：段と 2 人と大きな画面（部屋のモニタの中にも、この画が映り続ける）。部屋のカメラが引く間に、こちらは大きな画面へ
+# 寄っていく（最後に残る光の MEDIOTRON が、モニタの中で読めるように）
+shot vs_pull2
+  key 0 -330 120 fov=70
+  key 0 -390 118 fov=70 t=8
+  key 0 -60 140 fov=60 t=12
+  look 0 640 150
+end
+
+# ---- カメラの組（DR-023 [P]）：VJ の卓のボタン 1〜8 の枠。章の bank 名前 小節 で選び、小節ごとに枠の順に自動で切り替える。
+# 枠の並びはどの組も同じ役（1 引き、2 二人、3 A の側、4 B の側、5 A の画面、6 B の画面、7 大きな画面、8 その章の見せ物）
+# 章の bank の後ろの 4,4,2,2 は切る長さの並び、shuffle は枠を混ぜて切る（続けて同じ役の枠にしない。DR-031）
+bank duo vs_corner vs_face vs_helm0 vs_helm1 vs_screen0 vs_screen1 vs_bigclose vs_low
+trio bank music vs_top vs_auxwide vs_back0 vs_back1 vs_screen0 vs_screen1 vs_biglow vs_board
+duo bank music vs_top vs_dolly vs_back0 vs_back1 vs_screen0 vs_screen1 vs_biglow vs_stage
+bank four vs_dolly vs_slide vs_back0 vs_back1 vs_screen0 vs_screen1 vs_bigclose vs_stage
+trio bank clash vs_corner vs_face vs_react0 vs_react1 vs_screen0 vs_screen1 vs_bigside vs_aux
+duo bank clash vs_corner vs_face vs_react0 vs_react1 vs_screen0 vs_screen1 vs_bigside vs_low
+bank clash2 vs_low vs_slide vs_helm0 vs_helm1 vs_screen0 vs_screen1 vs_bigclose vs_top
+bank duel vs_low vs_face vs_helm0 vs_helm1 vs_screen0 vs_screen1 vs_big vs_top
+bank duel2 vs_corner vs_slide vs_back0 vs_back1 vs_screen0 vs_screen1 vs_bigclose vs_biglow
+bank full vs_orbit vs_vizwide vs_react0 vs_react1 vs_screen0 vs_screen1 vs_bigclose vs_viz
+bank outro vs_wide vs_face vs_helm0 vs_helm1 vs_screen0 vs_screen1 vs_bigclose vs_vizwide
+
+# ---- 場面
+
+# 始め：2 台。大きな画面は番の席を追う。外の 2 つの席（卓と人物は隠れている）は段より少し暗い。MIDI は輪に閉じる
+# （ring on 5-8。最後の席の OUT の席のチャンネルの便りだけを輪の頭に戻す。曲・クロック・16 チャンネル目は戻さない。一周した自分の
+# 便りはカートリッジが捨てる）ので、どの席にもほかの席の呼びと返しが届く
+scene setup
+  cam vs_wide
+  ring on 5-8
+  big auto
+  light seat2 120
+  light seat3 120
+  light aux 112
+  seq load
+  # 吠えたときのうるささを抑える（2026-12-22 [P]）：輪の席の音が目安（dBFS の RMS）を越えた分だけ、出口で下げる。吠えると
+  # 仮想機の出口が振り切れ、曲より 20〜30 dB 大きくて曲が埋もれた。ふだんの曲はほとんど動かない（大きな一打で 1 dB ほど）。
+  # 数を小さく（-24 など）すると吠えがもっと静かに、-18 で大きく、off で元のまま。卓の fc85seat 0 limit -24 でも替えられる
+  trio seat 0 limit -21
+  trio seat 1 limit -21
+  # 2 台だけの形では、曲の太鼓と低音もここを通る。曲を潰さず、吠えたときだけ下げる
+  # 2 つ目は、帰還をつないで吠える間だけの目安（曲の大きさはそのままで、吠えだけを抑える）
+  duo seat 0 limit -14 -22
+  duo seat 1 limit -14 -22
+  seat 2 limit -21
+  seat 3 limit -21
+  # 演者の fc85 は、音色の線（docbus）で 6 dB ほど上がるときと吠えたときだけ抑える
+  seat 4 limit -13
+  # いつも薄く乗せるコンポジットの映像感（DR-032。ユーザー「常時少しだけ」）。崩れの章（comp on）ではその上に強くなる。
+  # 濃さは卓の fc85do comp base 0.5 のように、動かしながら変えられる（0 で切）
+  comp base 0.85 chroma=0.2 noise=0.06 jitter=0.06 hum=0.08 dots=0.7
+  # 外のシーケンサ（SNN。fc85_seq_ext）のときは、ここで演者の fc85 を動かして音を絞る（SNN が始めに送る音色の設定を受ける。
+  # 以後の seat 4 start・stop は音を上げる・絞る）。曲の表のときは何もしない
+  seat 4 stop
+  wait 3
+  setupend standby count2
+end
+
+# ---- 上演の始めと終わり（DR-037 [P]。ユーザー「オープニングはモニターアップで起動画面から」「エンディングは最後 30 秒で godot の世界」
+# 「始まりと終わりのボタンも」）。CVAR fc85_standby のときだけ（包みの start.bat）
+# 開演を待つ：2 台の電源を切り、暗い広間で A の黒いモニタに寄ったまま待つ。クロックも止めておく（SNN も待つ）
+scene standby 開演を待つ
+  show standby
+  logo off 0
+  flow stop
+  room hide
+  clock stop
+  bends off
+  restore all
+  handover home
+  seq seat 4
+  seat 4 fade 0 0
+  seat 0 power off
+  seat 1 power off
+  viz off 0
+  comp off 0
+  pulse dark off
+  flicker hall 0
+  light hall 0
+  light stage 0
+  light aux 0
+  light pool 0
+  light seats23 0
+  light seats01 40
+  tint hall ffffff
+  tint stage ffffff
+  tint pool ffffff
+  tint aux ffffff
+  tint seat0 ffffff
+  tint seat1 ffffff
+  big 0
+  cut vs_boot
+  wait 1
+  fade in 1
+end
+
+# 始まり：カートリッジを差さずに電源を入れる。MEDIOTRON の起動の画面（Boot ROM。約 2 秒で描いて 2 秒出す）→「つなぐ」の画面で
+# カートリッジの段へ → カートリッジが入って対戦のプログラムが動く → 1 章。2 台とも同じに動く。音は 1 章の頭から
+scene opening 起動の画面
+  show open
+  fade in 0.2
+  cam vs_bootpush
+  seat 0 gain 1
+  seat 1 gain 1
+  seat 0 fade 1 0
+  # 2 台が同じ起動の音を鳴らすと、曲より 7 dB ほど大きくなるので、B は音を絞っておく（画は A だけが映る）
+  seat 1 fade 0 0
+  sound show/crton
+  wait 0.35
+  seat 0 cart none
+  seat 1 cart none
+  wait 6.2
+  seat 0 pad 1
+  seat 1 pad 1
+  wait 0.12
+  seat 0 pad 0
+  seat 1 pad 0
+  wait 0.35
+  seat 0 pad 1
+  seat 1 pad 1
+  wait 0.12
+  seat 0 pad 0
+  seat 1 pad 0
+  wait 1.1
+  seat 1 fade 1 0
+  sound show/cart
+  seat 0 cart main
+  seat 1 cart main
+  wait 3
+  seat 4 fade 1 0
+  # カートリッジを差し直したので、SNN の今の音色とつまみを送り直す
+  duo seat 4 replay
+  show live
+  flow vs2
+end
+
+# 終わった：真っ暗で止めておく。▶ の長押しで、開演を待つ所に戻る
+scene over 終わった
+  fade out 0
+  logo off 0
+  clock stop
+  viz off 0
+  comp off 0
+  show over
+end
+
+# 演者の fc85 を動かし、卓の明かりを上げて、曲（drone）を流す（シーケンサが起動の終わりの後の小節の頭から始める）。
+# 音は 1.2 倍にして、輪の 4 台の掛け合いと同じくらいにする（2 倍では掛け合いより 8〜12 dB 大きく、掛け合いが埋もれた）[P]
+scene auxin
+  seat 4 start
+  seat 4 gain 1.2
+  light aux 200 t=1.5
+  seq cut drone 1
+end
+
+# 演者の fc85 を止める（曲を次の小節の頭で止めてから）
+scene auxout
+  seq stop now
+  pat 4 off
+  light aux 112 t=2
+  wait 3
+  seat 4 stop
+end
+
+# 席を数え直す（carts/versus：16 チャンネル目の CC 102 で輪の頭から席を数え、CC 103 が台数）と MIDI のクロック。
+# 足した席は起動に数秒かかるので、足してから待って送る。clock sync は次の 16 分の頭で今の位置（ソング・ポジション）を
+# 送り、途中で足した席の小節の数えをほかの席にそろえる。big auto の台数もそろえる
+scene count2
+  midi 0xBF 102 0
+  midi 0xBF 103 2
+  clock 120
+  big auto 2
+end
+
+scene count3
+  midi 0xBF 102 0
+  midi 0xBF 103 3
+  clock sync
+  big auto 3
+  view again
+end
+
+scene count4
+  midi 0xBF 102 0
+  midi 0xBF 103 4
+  clock sync
+  big auto 4
+  view again
+end
+
+# 演者の卓の seat+ で席を足したときに流す（入ってくる間は大きな画面を 4 分割にし、そろったら番を追うのに戻す）
+scene seat2
+  light seat2 192 t=1
+  big 4
+  wait 3
+  scene count3
+end
+
+scene seat3
+  light seat3 192 t=1
+  big 4
+  wait 3
+  scene count4
+end
+
+# 3 台目と 4 台目の席に fc85 を足して明かりを入れる（主と同じカートリッジ）
+scene four
+  seat 2 start
+  seat 3 start
+  light seat2 192 t=1.5
+  light seat3 192 t=1.5
+  big 4
+  cam vs_orbit blend=1
+  wait 3
+  scene count4
+end
+
+# 大きな画面の切り替えの見本：席 0、席 1、2 つ並べる、4 分割、番を追う
+scene bigdemo
+  cam vs_big
+  big 0
+  wait 2
+  big 1
+  wait 2
+  big 2 0 1
+  wait 2
+  big 4
+  wait 2
+  big auto
+end
+
+# 席 1 が崩れ（ベンド点で映像のクロックと文字の線を狂わせる）、人物が卓を叩いて直す
+scene glitch1
+  seat 1 bend clock video 30e6
+  seat 1 bend char A1=A2,A2=A1
+  seat 1 bend mode bend
+  big 1
+  cam vs_screen1
+  wait 2
+  cut vs_back1
+  wait 0.5
+  hit 1
+  seat 1 bend mode normal
+  wait 1
+  big auto
+  cut vs_big
+end
+
+# ---- 決闘（carts/perform/README.md §11、DR-022 [P]）：席 0 と 1 を演者のカートリッジ（carts/perform。名前 aux）にして
+# 1 対 1 で掛け合う。並べ手の曲（mix.py の duel）を輪の頭（主）に流し、呼ぶ番の本体だけが LEAD を弾いて席のチャンネル
+# （5〜8）に送る。返す番は線から聞いた呼びを返し、呼んだ本体が判定する。返さない側は聞いた旋律に和声を重ねる。
+# 決闘のプログラムは対戦のカートリッジの中にあり、CC 118 で移る（手順 prog。約 0.9 秒。差し替えない。DR-036）。輪が
+# 頭に戻すのは席のチャンネルだけ（ring on 5-8。部のチャンネルを戻すと一周ごとに鳴り直す）。演者の fc85（席 4）は、
+# 曲を渡し終えたら黙る（handover。シーケンサが主に移る）。
+# 決闘を入れる CC 90 が先（それまで決闘のプログラムは線を次へ流さない）、クロックの位置（clock sync）が後
+scene duel 決闘
+  fade in 0.5
+  # 2 台だけの形では、曲を鳴らしたまま移る（曲の表は、下の seq cut duel が替える）
+  trio seq stop now
+  # 5 章から直に始めたときは、ここで 2 台目を動かす。動き出すまで（wait boot）待ってから移る（起動の間の便りは聞き逃す）
+  seats 2
+  # 音を止めない（DR-035）：先に 2 台の音だけを下げ、プログラムを移る間は演者の fc85（SNN）が鳴らし続ける。
+  # 2 台だけの形では、鳴っている声をそのまま次のプログラムへ渡す（carts/prog.h。DR-042）ので下げない
+  seat 4 start
+  seat 4 fade 1 0.5
+  trio seat 0 fade 0 1.8
+  trio seat 1 fade 0 1.8
+  clock 120 4
+  wait 1.6
+  wait boot
+  pat 4 off
+  restore all
+  viz off 1
+  comp off 1
+  prog duel
+  duo seat 4 replay 750
+  ring on 5-8
+  big 2 0 1
+  cam vs_face
+  trio wait 1.1
+  duo wait 0.6
+  midi 0xBF 90 127
+  # 並べ手を輪の頭に流す。SNN で鳴らすとき（fc85_seq_ext）は SNN がここに来る：ベースと太鼓は席 0、重ねる層は席 1 が鳴らし、
+  # リードが「呼び」になって 2 台が投げ合う（DR-033）。音色とダッキングは曲の表 duel と同じものを置く。4 秒の間は演者の fc85 と
+  # 2 台が同じ曲を重ねて鳴らし、演者の fc85 が消えていく（handover）
+  trio midi 0xC0 1
+  trio midi 0xC2 0
+  trio midi 0xC3 3
+  midi 0xBF 20 40
+  trio midi 0xB0 7 100
+  trio midi 0xB2 7 80
+  trio midi 0xB3 7 70
+  midi 0xBF 102 0
+  midi 0xBF 103 2
+  clock sync
+  # 前の章から大きさが落ちないように、2 台を 4.6 dB 上げる（DR-035 [P]。2.6 dB では、2 台目に音色が届くようにした後
+  # （DR-036）の通しで、前後の章より 2 dB 小さかった）
+  trio seat 0 gain 1.7
+  trio seat 1 gain 1.7
+  # 2 台だけの形は 3.5 dB（通しで、前後の章より 3〜4 dB 小さかった。DR-042 [P]）
+  duo seat 0 gain 1.5 1
+  duo seat 1 gain 1.5 1
+  handover 0 4
+  seq cut duel 1
+end
+
+# 決闘を終えて、対戦のプログラムに戻す（線を次へ流している決闘の間に送る）
+scene duelend
+  seq stop now
+  wait 2.5
+  seq seat 4
+  prog main
+  duo seat 4 replay 600
+  duo seat 0 gain 1 1
+  duo seat 1 gain 1 1
+  ring on 5-8
+  big auto 2
+  wait 1.1
+  midi 0xBF 102 0
+  midi 0xBF 103 2
+  clock 120
+  clock sync
+end
+
+# 決闘から、対戦のプログラムの 2 台に戻して、そのまま 6 章（全開）の頭へ（flow vs2 の c6）
+scene duelback
+  trio seq stop now
+  # 音を止めない（DR-035）：曲を演者の fc85 へ戻しながらテンポを上げ始め、2 台の音が消えてからプログラムを移る
+  handover 4 3
+  clock 140 4
+  duo seat 0 gain 1 3
+  duo seat 1 gain 1 3
+  wait 3.1
+  trio seat 0 gain 1
+  trio seat 1 gain 1
+  seq seat 4
+  restore all
+  pat 4 off
+  prog main
+  duo seat 4 replay 600
+  ring on 5-8
+  blackout 2
+  cut vs_big
+  # 山場なので、演者の fc85（SNN）をほかの章より 2 dB 大きく（表拍のキックを減らした分を戻す。DR-033 [P]）
+  seat 4 start
+  seat 4 gain 1.5 4
+  wait 1.1
+  seq keep half
+  midi 0xBF 104 3
+  midi 0xBF 108 0
+  midi 0xBF 102 0
+  midi 0xBF 103 2
+  clock sync
+  big auto 2
+  view stripe
+  white
+  seat 0 fade 1 2
+  seat 1 fade 1 2
+end
+
+# ---- 20 分の流れ（仮の案 [P]。何分で何台、どの展開とテンポにするかはユーザーが決める。docs/story/versus.md §08 の 2）
+# 卓の fc85flow show で頭から、fc85flow show 9:30 で 9 分 30 秒の章の頭から（頭出し。落ちて立ち上げ直したときも）。
+# 章は場面 ch1〜ch7。頭出しで状態がそろうよう、章の頭で台数・崩れ・展開・テンポ・大きな画面・明かり・カメラ・演者の fc85
+# の曲を全部決め直す（席を足したときは起動を 3 秒待ってから数え直す）。章の途中から頭出ししたときは、章の頭の場面の後に、
+# そこまでの view・seq・seat・clock・light・midi を送り直す。演者は流れの間も卓で崩す・直す・台数・展開・大きな画面・
+# 演者の fc85 の曲を操り、次の章の頭で流れの値に戻る。4 章は流れが席を崩していき、演者が直す。120 BPM で 1 小節 2 秒、
+# 20 分で約 600 小節。
+# 音楽（DR-019 [P]）：1〜2 章は 1985年の掛け合いだけ。2 章の途中から輪の外の演者の fc85（席 4）が持続音を敷き、3 章で
+# 4 つ打ち、ハウスへ。4 章はハウスのまま崩れ、5 章はハーフタイムから 170 BPM の DnB へ。6 章で持続音に戻ってから
+# 最後にもう一度ハウス、7 章は持続音の終わり。演者の fc85 が太鼓を鳴らす間は、輪の伴奏（CC 108）を消す。
+
+# fc85 の画の型（DR-018）も章の頭で決め、章の中で 30 秒〜1 分ごとに替える。席ごとに違う型（view 型 席）にすると、
+# 大きな画面が番を追うたびに画も替わる。演者も卓（矢印、Launch Control 3）で替えられ、次の at か章の頭で流れの型に戻る。
+
+flow show 対戦 20 分（仮）
+  at 0:00 scene ch1
+  at 0:00 view desk
+  at 1:00 view grid
+  at 1:40 view zoom
+  at 2:00 view type
+  at 2:30 view desk
+  at 3:00 scene ch2
+  at 3:00 view ring
+  at 3:40 view wire
+  at 4:20 view bars
+  at 4:30 seat 4 start
+  at 4:30 seat 4 gain 1.2
+  at 4:30 light aux 200 t=2
+  at 4:30 seq cut drone 1
+  at 4:34 cut vs_board
+  at 4:46 cycle 12 vs_orbit vs_back0 vs_big vs_back1 vs_stage vs_screen2
+  at 5:00 view scope
+  at 5:30 view grid
+  at 6:00 scene ch3
+  at 6:00 view ring
+  at 6:45 view echo
+  at 7:00 seq play house
+  at 7:30 view bars 0
+  at 7:30 view scope 1
+  at 7:30 view wire 2
+  at 7:30 view zoom 3
+  at 8:30 view grid
+  at 9:00 view type
+  at 9:30 scene ch4
+  at 9:30 view desk
+  at 10:00 glitch 1
+  at 10:20 view echo
+  at 10:20 pat 4 drift
+  at 10:40 glitch 2
+  at 11:00 pat 4 off
+  at 11:20 glitch 3
+  at 11:20 view scope
+  at 11:20 pat 4 stutter
+  at 11:50 glitch 0
+  at 11:50 pat 4 off
+  at 12:20 glitch 1
+  at 12:20 view type
+  at 12:40 pat 4 crash
+  at 12:52 pat 4 tapestop
+  at 13:00 scene ch5
+  at 13:00 view stripe
+  at 13:04 cut vs_vizwide
+  at 13:14 cam vs_viz
+  at 13:30 view zoom
+  at 13:40 cycle 8 vs_orbit vs_react0 vs_viz vs_big vs_react1 vs_screen0 vs_vizwide vs_dolly vs_screen1 vs_wide vs_auxwide
+  at 14:00 view ring 0
+  at 14:00 view echo 1
+  at 14:00 view scope 2
+  at 14:00 view wire 3
+  at 14:30 view grid
+  at 14:30 pat 4 drift
+  at 14:54 pat 4 tapestop
+  at 15:00 pat 4 off
+  at 15:00 clock 170
+  at 15:00 seq cut dnb 1
+  at 15:00 view type
+  at 15:00 viz set spin=40 wobble=1.4
+  at 15:30 view scope
+  at 15:40 glitch 2
+  at 15:50 pat 4 stutter
+  at 16:00 view bars
+  at 16:00 pat 4 off
+  at 16:00 restore 2
+  at 16:30 scene ch6
+  at 16:30 view bars
+  at 17:00 view wire
+  at 17:30 view grid
+  at 18:00 seq cut house 1
+  at 18:00 midi 0xBF 108 0
+  at 18:15 view zoom
+  at 18:52 pat 4 tapestop
+  at 19:00 scene ch7
+  at 19:00 view ring
+  at 19:15 view wire
+  at 19:30 view desk
+  at 20:00 flow stop
+end
+
+# 決闘の見本（仮。py tools/previz/vsdemo.py --flow duel --seconds 80）：決闘を入れ、席 A の呼びを崩し（線を渡って B の
+# 返しも同じに崩れる）、席 B のうまさを下げ（判定に LATE・MISS が混じる）、輪のカートリッジに戻す
+flow duel 決闘の見本（仮）
+  at 0:00 scene duel
+  at 0:20 cam vs_big
+  at 0:28 cam vs_screen0
+  at 0:36 cam vs_screen1
+  at 0:44 midi 0xBF 86 110
+  at 0:44 cam vs_big
+  at 0:56 midi 0xBF 86 0
+  at 0:56 midi 0xBF 111 60
+  at 0:56 cam vs_orbit
+  at 1:08 midi 0xBF 111 112
+  at 1:10 scene duelend
+  at 1:19 fade out 1
+  at 1:20 flow stop
+end
+
+# ---- 2 台の対戦の 20 分（DR-023。章立てと中身は仮の案 [P]。何をどの章で見せるかはユーザーが決める。docs/story/versus.md §09）
+# 本番は 2 人で操る：音の担当が演者の卓で次の章へ送り（上の段 5。次の 8 小節の頭で移る）、崩す・直す・曲を操る。VJ は VJ の卓で
+# カメラ・大きな画面・画の型・効果を操る。章の中身（画の型の替わり、カメラの組の自動の切り替え、崩れ、曲の展開）は小節で自ら
+# 進む。章の頭で、台数・崩れ・展開・テンポ・曲・大きな画面・明かり・カメラの組を全部決め直す（卓の fc85flow vs2 c4 で章の頭
+# から始められる。落ちて立ち上げ直したときも）。目安の小節を越えると、卓の表示（fc85_cueinfo）が赤で知らせる。
+# 台数は 2 台のまま（FPGA の fc85 が 2 台までなら、そのまま当たる。OI-027）。盛り上がりは台数でなく、演者の fc85（席 4）の
+# 曲（持続音 → 4 つ打ち → ハウス → 崩れ → 決闘 → ハーフタイム・DnB → 終わり）、崩れ、画の型、音の球と画面の崩れ、カメラの
+# 文法（前半は引きと人物、後半は寄りと速い切り替え）で作る。5 章の決闘（DR-022）は、2 台が 1 つの楽器になる所として仮に置いた
+# （OI-031。外すなら章を消す）。
+flow vs2 2 台の対戦 20 分（仮）
+  quant 8
+  # 1 章「二人」：暗い広間に 2 台の卓だけが灯る。2 人の兜の寄りで始め、8 小節目から広間が明るくなり、番の席の色（A 緑、B 赤）に
+  # 染まる。16 小節目から打ち合い（卓球台）。120 BPM、展開 0。演者の fc85（SNN）は薄い層から始める（DR-033）
+  chapter c1 64 二人
+    bar 0 fade in 0.5
+    bar 0 seats 2
+    bar 0 restore all
+    bar 0 ring on 5-8
+    bar 0 handover home
+    bar 0 seat 4 start
+    bar 0 seat 4 gain 1.0
+    bar 0 seq cut drone 1
+    bar 0 pat 4 off
+    bar 0 viz off 1
+    bar 0 comp off 1
+    bar 0 pulse dark off
+    bar 0 glow 3
+    bar 0 flicker hall 0
+    bar 0 light hall 16
+    bar 0 light stage 24
+    bar 0 light aux 40
+    bar 0 light seats23 24
+    bar 0 light seats01 216
+    bar 0 light pool 60
+    bar 0 tint hall turn 38e078 ff4838
+    bar 0 tint stage c8d8ff
+    bar 0 tint pool 60ff90
+    bar 0 tint seat0 c8ffd8
+    bar 0 tint seat1 ffd0c8
+    bar 0 tint aux c8d8ff
+    bar 0 midi 0xBF 104 0
+    bar 0 midi 0xBF 108 0
+    bar 0 midi 0xBF 102 0
+    bar 0 midi 0xBF 103 2
+    bar 0 clock 120
+    bar 0 clock sync
+    bar 0 big auto 2
+    bar 0 view desk
+    bar 0 cut vs_open
+    bar 0 bank duo 0
+    bar 2 cut vs_helm0
+    bar 3 cut vs_helm1
+    bar 4 cut vs_low
+    bar 8 light hall 110 t=6
+    bar 8 light stage 120 t=6
+    bar 8 cut vs_face
+    bar 8 bank duo 4,4,2,2,4 shuffle
+    bar 16 view rally
+    bar 16 cut vs_bigclose
+    bar 16 light hall 176 t=2
+    bar 16 pulse hall beat 0.2
+    bar 32 view grid
+    bar 40 view type
+    bar 48 view zoom
+    bar 56 view rally
+    every 8 from=15.75 choose c1 idle=2 lane kana 1 | lane cyan 1 | lane magenta 1 | lane unravel 1 | lane wash 1 | lane kanji 1
+  # 2 章「下地」：演者の fc85 が持続音を敷く。青緑の広間がゆっくり青、紫へ流れる。長い画（8 小節）で、盤・演者の卓・真上から。
+  # 32 小節目から潜る場面（水の中のように音も揺れる）、64 小節目で広間の灯りを落とし、廃液と演者の卓だけが光る。展開 1
+  chapter c2 96 下地
+    bar 0 seats 2
+    bar 0 restore all
+    bar 0 ring on 5-8
+    bar 0 pat 4 off
+    bar 0 viz off 1
+    bar 0 comp off 1
+    bar 0 pulse dark off
+    bar 0 glow 3
+    bar 0 flicker hall 0
+    bar 0 handover home
+    bar 0 seat 4 start
+    bar 0 seat 4 gain 1.2 8
+    bar 0 light hall 140 t=6
+    bar 0 light stage 130 t=6
+    bar 0 light seats01 176 t=4
+    bar 0 light seats23 120 t=2
+    bar 0 light aux 224 t=2
+    bar 0 light pool 200 t=2
+    bar 0 tint seat0 d0ffe0
+    bar 0 tint seat1 ffd8d0
+    bar 0 tint hall 1890a8 t=6
+    bar 0 tint stage 90ffe0 t=6
+    bar 0 tint pool 40ff90 t=2
+    bar 0 tint aux e8f0ff
+    bar 0 pulse hall low 0.35
+    bar 0 seq cut drone 1
+    bar 0 midi 0xBF 104 1
+    bar 0 midi 0xBF 108 0
+    bar 0 midi 0xBF 102 0
+    bar 0 midi 0xBF 103 2
+    bar 0 clock 120
+    bar 0 clock sync
+    bar 0 big auto 2
+    bar 0 view ring
+    trio bar 0 cam vs_auxwide
+    duo bar 0 cam vs_dolly
+    bar 0 bank music 8,8,4,4,8
+    bar 16 view wire
+    bar 32 tint hall 2848ff t=12
+    bar 32 view dive
+    bar 32 cut vs_bigclose
+    bar 32 pat 0 drift
+    bar 32 pat 1 drift
+    bar 48 pat 0 off
+    bar 48 pat 1 off
+    bar 48 view scope
+    bar 62 light hall 24 t=4
+    bar 62 light stage 40 t=4
+    bar 62 light seats01 64 t=4
+    bar 64 view grid
+    bar 64 cut vs_biglow
+    bar 80 view ring
+    bar 80 tint hall 8038e8
+    bar 80 light hall 160 t=10
+    bar 80 light stage 150 t=10
+    bar 80 light seats01 192 t=8
+    every 16 from=15.5 choose c2 idle=4 lane wash 2 | lane unravel 2 | lane kanji 2 | lane cyan 2 | lane split 2
+  # 3 章「走る」：126 BPM。4 つ打ちは 32〜64 小節（約 1 分）だけ（DR-033。ユーザー「4つ打ちが長すぎる」）。夕焼けの赤紫と橙で、低い太鼓に広間が明るむ。カメラは 2 小節と 1 小節で切る。31 小節目で音が 1 オクターブ
+  # 落ちて真っ暗になり（音は止めない。DR-035）、32 小節目でハウスと走る道。48〜96 小節は席ごとに違う型。95 小節目にもう一度暗くして、96 小節目から 2 周目
+  chapter c3 128 走る
+    bar 0 seats 2
+    bar 0 restore all
+    bar 0 ring on 5-8
+    bar 0 pat 4 off
+    bar 0 viz off 1
+    bar 0 comp off 1
+    bar 0 pulse dark off
+    bar 0 glow 3
+    bar 0 flicker hall 0
+    bar 0 handover home
+    bar 0 seat 4 start
+    bar 0 seat 4 gain 1.2
+    bar 0 light hall 150 t=2
+    bar 0 light stage 160 t=2
+    bar 0 light seats01 192 t=1
+    bar 0 light seats23 120 t=1
+    bar 0 light aux 200 t=1
+    bar 0 light pool 190
+    bar 0 tint seat0 d0ffe0
+    bar 0 tint seat1 ffd8d0
+    bar 0 tint hall ff3c90 t=3
+    bar 0 tint stage ffb070 t=3
+    bar 0 tint pool ff70c0 t=3
+    bar 0 pulse hall kick 0.4
+    bar 0 pulse stage beat 0.25
+    bar 0 seq cut half 1
+    bar 0 midi 0xBF 104 1
+    bar 0 midi 0xBF 108 0
+    bar 0 midi 0xBF 102 0
+    bar 0 midi 0xBF 103 2
+    bar 0 clock 126 8
+    bar 0 clock sync
+    bar 0 big auto 2
+    bar 0 view bars
+    bar 0 cam vs_stage
+    bar 0 bank four 2,2,1,1,2 shuffle
+    bar 16 view stripe
+    bar 24 view ring
+    bar 31 lane oct 4
+    bar 31 blackout 4
+    bar 32 seq cut house 1
+    bar 64 seq cut half 1
+    bar 32 midi 0xBF 104 2
+    bar 32 view drive
+    bar 32 white
+    bar 32 cut vs_bigclose
+    bar 32 tint hall ff7020
+    bar 32 light hall 190
+    bar 48 tint hall b040ff t=6
+    bar 48 view scope 1
+    every 16 from=48 view wire,zoom,echo,bars 0
+    every 16 from=56 view type,grid,scope 1
+    bar 72 tint hall 20b8ff t=6
+    bar 80 view rally
+    bar 88 view stripe
+    bar 95 lane swap 4
+    bar 95 blackout 4
+    bar 96 view drive
+    bar 96 white
+    bar 96 cut vs_screen0
+    bar 96 tint hall ff3060
+    bar 112 view zoom
+    bar 112 tint hall 40e080 t=2
+    bar 120 view drive
+    every 8 from=7.5 choose c3 idle=2 lane chop 2 | lane kana 2 | lane half 2 & lane magenta 1 | lane swap 2 | lane wash 1 & lane chop 1 | lane kanji 2 | lane split 1 | lane oct 2
+  # 4 章「崩れ」：132 BPM、展開 2。赤い警報の光がちらつく。流れが A と B を交互に崩し、音の担当が小節の頭で直す。演者の fc85 も
+  # ベンドの型で揺れる。48 小節目から字が化け続け、63 小節目で真っ暗になって、64 小節目から対決（番の席の色）。72 小節目に 2 台とも
+  # 崩れて、灯りが 2 小節消える（モニタの光だけ）。カメラの組は 32・64・80 小節目で入れ替える
+  chapter c4 96 崩れ
+    bar 0 seats 2
+    bar 0 restore all
+    bar 0 ring on 5-8
+    bar 0 pat 4 off
+    bar 0 viz off 1
+    bar 0 comp on 3
+    bar 0 pulse dark off
+    bar 0 glow 3
+    bar 0 handover home
+    bar 0 seat 4 start
+    bar 0 seat 4 gain 1.2
+    bar 0 light hall 178
+    bar 0 light stage 130
+    bar 0 light seats01 176
+    bar 0 light seats23 100
+    bar 0 light aux 200 t=1
+    bar 0 light pool 220
+    bar 0 tint seat0 d0ffe0
+    bar 0 tint seat1 ffd8d0
+    bar 0 tint hall ff2010 t=1
+    bar 0 tint stage ff9060 t=1
+    bar 0 tint pool ff4020 t=1
+    bar 0 flicker hall 0.7
+    bar 0 pulse stage kick 0.3
+    bar 0 seq keep half
+    bar 0 midi 0xBF 104 2
+    bar 0 midi 0xBF 108 0
+    bar 0 midi 0xBF 102 0
+    bar 0 midi 0xBF 103 2
+    bar 0 clock 132 8
+    bar 0 clock sync
+    bar 0 big auto 2
+    bar 0 view desk
+    bar 0 cam vs_bigside
+    bar 0 bank clash 2,1,1,2 shuffle
+    bar 8 glitch 0
+    bar 16 view echo
+    bar 16 pat 4 drift
+    bar 24 glitch 1
+    bar 32 pat 4 off
+    bar 32 tint hall ffa000 t=2
+    bar 32 light hall 200
+    bar 32 bank clash2 2,2,1,1 shuffle
+    bar 40 glitch 0
+    bar 40 view scope
+    bar 40 pat 4 stutter
+    bar 48 view type
+    bar 48 tint hall ff2010 t=1
+    every 2 from=48 until=56 choose c4a lane kanji 4 | lane kana 4
+    bar 56 glitch 1
+    bar 63 blackout 4
+    bar 63.75 view clash
+    bar 64 white
+    bar 64 flicker hall 0
+    bar 64 tint hall turn 30f070 ff2818
+    bar 64 light hall 200
+    bar 64 bank clash 1,1,2,2 shuffle
+    bar 64 pulse hall kick 0.4
+    bar 64 pat 4 off
+    bar 64 cut vs_bigclose
+    bar 72 glitch 0
+    bar 72 glitch 1
+    bar 72 blackout 8
+    bar 80 bank clash2 1,1,1,1,2 shuffle
+    bar 80 tint hall turn 20c0ff ff2890
+    bar 80 pat 4 crash
+    bar 88 pat 4 drift
+    every 8 from=7.5 choose c4 idle=2 lane split 2 | lane chop 2 | lane unravel 2 | lane swap 2 & lane wash 1 | lane pour 2 | lane chop 1 & lane magenta 1
+  # 5 章「決闘」（DR-022 [P]）：息を入れる章。広間は真っ暗で、2 人の卓にだけ灯りが当たる。2 台を演者のカートリッジにして旋律を
+  # 投げ合う（2 台で 1 つの曲）。演者の fc85 は止まる。16 小節目から A の呼びを崩し（線を渡って B の返しも崩れる）、32 小節目から
+  # B のうまさを下げる。灯りの色と大きな画面の
+  # 見せ方は 16 小節ごとに替える。48 小節目から部屋が明るくなって、次の章へ上る
+  chapter c5 64 決闘
+    bar 0 pulse dark off
+    bar 0 glow 1
+    bar 0 flicker hall 0
+    bar 0 scene duel
+    bar 0 light hall 12
+    bar 0 light stage 20
+    bar 0 light pool 30
+    bar 0 light seats01 224
+    bar 0 light seats23 16
+    bar 0 light aux 24
+    bar 0 tint hall 6080ff
+    bar 0 tint stage a0b0ff
+    bar 0 tint seat0 60ff90
+    bar 0 tint seat1 ff6048
+    bar 0 pulse seat0 beat 0.12
+    bar 0 pulse seat1 beat 0.12
+    bar 0 bank duel 4,4,2,2,4
+    bar 16 tint seat0 40c8ff t=1
+    bar 16 tint seat1 ff50c0 t=1
+    bar 16 big auto 2
+    bar 24 view desk
+    bar 32 view roll
+    bar 32 tint seat0 ffd040 t=1
+    bar 32 tint seat1 9050ff t=1
+    bar 32 tint stage ffc080
+    bar 32 bank duel2 2,2,4,4,2 shuffle
+    bar 32 cut vs_corner
+    bar 16 midi 0xBF 86 100
+    bar 24 midi 0xBF 86 0
+    bar 32 midi 0xBF 111 60
+    bar 40 light stage 120 t=12
+    bar 48 midi 0xBF 111 112
+    bar 48 light hall 130 t=14
+    bar 48 tint hall 4060ff
+    bar 48 tint seat0 60ff90 t=1
+    bar 48 tint seat1 ff6048 t=1
+    bar 48 big 2 0 1
+    bar 48 bank duel 2,2,1,1 shuffle
+    every 8 from=15.5 choose c5 idle=2 lane kana 2 | lane magenta 2 | lane unravel 2 | lane cyan 2 | lane wash 1 | lane pour 1
+  # 6 章「全開」：2 台を輪のカートリッジに戻し（起動済みの控えに差し替わる）、140 BPM のハーフタイム、48 小節目から 170 BPM の
+  # DnB。展開 3。音の球と画面の崩れ、速い切り替え。広間の色は 8 小節（後半は 4 小節）ごとに替わる。44 小節目からテンポを上げていき（DR-035）、
+  # 46 小節目から 2 小節の闇の後、荒れ地。96 小節目からは、それまでに見せた場面を 4 小節ずつ総ざらいする
+  chapter c6 128 全開
+    bar 0 pulse dark off
+    bar 0 glow 3
+    bar 0 flicker hall 0
+    bar 0 scene duelback
+    bar 0 light hall 180
+    bar 0 light stage 180
+    bar 0 light seats01 208
+    bar 0 light seats23 150
+    bar 0 light aux 208
+    bar 0 light pool 220
+    bar 0 tint hall 7828ff
+    bar 0 tint stage ff60d0
+    bar 0 tint pool 40ffd0
+    bar 0 tint aux e8f0ff
+    bar 0 tint seat0 d0ffe0
+    bar 0 tint seat1 ffd8d0
+    bar 0 pulse hall beat 0.45
+    bar 0 viz on 4 radius=40 wobble=1 spin=20 look=chrome
+    bar 0 comp on 1
+    bar 0 bank full 2,2,1,1 shuffle
+    every 8 from=8 until=44 view zoom,ring,echo,type,stripe
+    every 8 from=8 until=44 turn c6a next tint hall 7828ff | tint hall 10b0ff | tint hall ff2890 | tint hall 40e060 | tint hall ff8010
+    bar 44 pat 4 stutter
+    bar 44 clock 170 4
+    bar 46 blackout 8
+    bar 46 cut vs_bigclose
+    bar 47 lane oct 4
+    bar 48 pat 4 off
+    bar 48 seq cut dnb 1
+    bar 48 view range
+    bar 48 white
+    bar 48 viz set spin=40 wobble=1.4
+    bar 48 bank full 1,1,1,1,2 shuffle
+    bar 64 view drive
+    bar 72 view stripe
+    bar 80 glitch 1
+    bar 80 view echo
+    bar 84 pat 4 stutter
+    bar 88 restore 1
+    bar 88 pat 4 off
+    bar 88 view range
+    bar 95 lane chop 4
+    bar 95 blackout 4
+    bar 96 white
+    bar 96 viz on 1 look=fire
+    bar 96 bank full 1 shuffle
+    every 4 from=96 view rally,dive,drive,clash,zoom,range,ring,echo
+    every 4 from=52 turn c6b next tint hall ff2890 | tint hall 10b0ff | tint hall 40e060 | tint hall ff8010 | tint hall 7828ff | tint hall ffe020
+    every 4 from=51.5 choose c6 idle=2 lane magenta 2 | lane chop 2 | lane cyan 1 & lane oct 1 | lane kanji 2 | lane swap 2 | lane wash 1 & lane half 1 | lane split 2 | lane chop 1 & lane kana 1 | lane unravel 2 | lane pour 1
+    bar 120 pat 4 drift
+  # 7 章「終わり」：112 BPM、展開 0。琥珀の灯りが、広間、段の順に消え、24 小節目から夜明けの青が差す。成績の画面の後、16 小節目に 1 章の打ち合いが同じ
+  # カメラの順で、揺れて戻ってくる。28 小節目から 2 台、32 小節目から演者の fc85 が、止まらずにゆっくり消えていき（DR-035）、
+  # 2 つ並べて暗転し、流れを終える
+  chapter c7 26 auto 終わり
+    bar 0 seats 2
+    bar 0 restore all
+    bar 0 ring on 5-8
+    bar 0 pat 4 off
+    bar 0 pulse dark off
+    bar 0 glow 3
+    bar 0 flicker hall 0
+    bar 0 handover home
+    bar 0 seat 4 start
+    bar 0 seat 4 gain 1.2 8
+    bar 0 light hall 150 t=2
+    bar 0 light stage 170 t=2
+    bar 0 light seats01 192 t=2
+    bar 0 light seats23 100 t=2
+    bar 0 light aux 200 t=1
+    bar 0 light pool 120 t=2
+    bar 0 tint seat0 d0ffe0
+    bar 0 tint seat1 ffd8d0
+    bar 0 tint hall ff9830 t=4
+    bar 0 tint stage ffd8a0 t=4
+    bar 0 tint pool ffb060 t=4
+    bar 0 seq keep outro
+    bar 0 viz on 1 radius=28 wobble=0.5 spin=6 look=doom
+    bar 0 comp off 1
+    bar 0 midi 0xBF 104 0
+    bar 0 midi 0xBF 108 0
+    bar 0 midi 0xBF 102 0
+    bar 0 midi 0xBF 103 2
+    bar 0 clock 112 8
+    bar 0 clock sync
+    bar 0 big auto 2
+    bar 0 view tape
+    bar 0 cam vs_bigclose
+    bar 0 bank outro 4
+    bar 8 light hall 60 t=12
+    bar 16 view rally
+    bar 16 pat 0 drift
+    bar 16 pat 1 drift
+    bar 16 viz off 4
+    bar 16 bank outro 0
+    bar 16 cut vs_corner
+    bar 18 cut vs_helm0
+    bar 19 cut vs_helm1
+    bar 20 cut vs_low
+    bar 20 light hall 24 t=6
+    bar 20 light pool 20 t=12
+    bar 24 light stage 20 t=8
+    bar 24 tint hall 3458c8
+    bar 24 glow 1
+    bar 24 light hall 168 t=5
+    bar 24 view tape
+    bar 24 big 2 0 1
+    bar 24 cut vs_big
+  # 8 章「部屋」：最後の 34 秒（112 BPM で 16 小節）。DOOM の広間の画が、そのまま今の部屋のモニタの中になる（部屋を描く Godot の窓が
+  # 初めから画面で、ここまでモニタの面に張り付いていたカメラが引いていく。DR-039）。モニタの中では DOOM が最後まで動き続ける。
+  # 2 台の fc85 がカートリッジを抜かれて起動の画面に戻り、広間の明かりが落ちて、モニタの光も一緒に消える。モニタの電源を切る演出は
+  # しない（安っぽく見えたので外した）。どの章からでも来られる（卓の ◀ の長押し）。部屋がいなければ、DOOM の画のまま同じに終わる
+  chapter c8 16 部屋
+    bar 0 seats 2
+    bar 0 restore all
+    bar 0 bends off
+    bar 0 ring on 5-8
+    bar 0 handover home
+    bar 0 seq seat 4
+    bar 0 pat 4 off
+    bar 0 seat 4 start
+    bar 0 comp off 1
+    bar 0 pulse dark off
+    bar 0 glow 1
+    bar 0 seq keep outro
+    bar 0 midi 0xBF 108 0
+    bar 0 clock 112 4
+    bar 0 viz off 3
+    bar 0 light hall 208 t=1
+    bar 0 light stage 232 t=1
+    bar 0 light aux 200 t=1
+    bar 0 light seats01 240 t=1
+    bar 0 light pool 160 t=1
+    bar 0 tint hall 6c88e0 t=1
+    bar 0 tint seat0 ffffff t=1
+    bar 0 tint seat1 ffffff t=1
+    bar 0 tint stage ffffff t=1
+    bar 0 tint pool ffffff t=1
+    bar 0 tint aux ffffff t=1
+    bar 0 bank outro 0
+    bar 0 cut vs_pull2
+    bar 0 room show
+    trio bar 0 seat 0 fade 0.3 6
+    trio bar 0 seat 1 fade 0.3 6
+    bar 0 seat 4 fade 0.5 6
+    bar 4 seat 4 fade 0 10
+    # 広間の明かりが落ちていき、2 台がカートリッジを抜かれて、大きな画面とモニタが MEDIOTRON の起動の画面に戻る（起動の音も
+    # 小さく鳴る）。それが DOOM の中の最後の光で、描き終えて、白い「つなぐ」の画面に進む前（電源から約 3 秒）に消えきる
+    bar 6.5 light hall 16 t=4
+    bar 6.5 light seats01 16 t=4
+    bar 6.5 light stage 16 t=4
+    bar 6.5 light aux 16 t=4
+    bar 6.5 light pool 8 t=4
+    bar 7.5 seat 0 fade 0.4 0.2
+    bar 7.5 seat 1 fade 0 0.2
+    bar 7.5 seat 0 cart none
+    bar 7.5 seat 1 cart none
+    bar 8.1 fade out 1.7
+    # 窓の光だけの部屋に、GAME GUYS のロゴが浮かぶ（DR-038）。部屋が先に暗くなり、ロゴが最後に消える
+    bar 10 logo 2
+    bar 13 room dark 2.5
+    bar 14.5 logo off 1.5
+    bar 16 scene over
+end
+
+# 1 章「二人」0:00〜：2 台が向き合って掛け合う。展開 0、120 BPM
+scene ch1 二人
+  fade in 0.5
+  seats 2
+  restore all
+  ring on 5-8
+  seq stop now
+  seat 4 stop
+  viz off 1
+  comp off 1
+  light aux 112 t=1
+  light seat2 120 t=1
+  light seat3 120 t=1
+  clock 120
+  wait 0.2
+  midi 0xBF 104 0
+  midi 0xBF 108 127
+  midi 0xBF 102 0
+  midi 0xBF 103 2
+  clock sync
+  big auto 2
+  view again
+  cam vs_wide
+  cycle 12 vs_wide vs_face vs_back0 vs_big vs_back1 vs_stage
+end
+
+# 2 章「三人目」3:00〜：北の席が入る。展開 1。4:30 から演者の fc85 が持続音（drone）を敷く
+scene ch2 三人目
+  fade in 0.5
+  seats 3
+  restore all
+  seq stop now
+  seat 4 stop
+  viz off 1
+  comp off 1
+  light aux 112 t=1
+  light seat2 192 t=1
+  light seat3 120 t=1
+  clock 120
+  big 4
+  cam vs_orbit blend=1
+  wait 3
+  midi 0xBF 104 1
+  midi 0xBF 108 127
+  midi 0xBF 102 0
+  midi 0xBF 103 3
+  clock sync
+  big auto 3
+  view again
+  cycle 12 vs_orbit vs_back0 vs_big vs_back1 vs_stage vs_screen2
+end
+
+# 3 章「四人」6:00〜：南の席が入って輪が 4 台に。126 BPM。演者の fc85 が 4 つ打ち（pulse）、7:00 からハウス（house）
+scene ch3 四人
+  fade in 0.5
+  seats 4
+  restore all
+  seat 4 start
+  seat 4 gain 1.2
+  light aux 200 t=1
+  seq keep pulse
+  viz off 1
+  comp off 1
+  light seat2 192 t=1
+  light seat3 192 t=1
+  clock 126
+  big 4
+  cam vs_orbit blend=1
+  wait 3
+  midi 0xBF 104 1
+  midi 0xBF 108 0
+  midi 0xBF 102 0
+  midi 0xBF 103 4
+  clock sync
+  big auto 4
+  view again
+  cycle 12 vs_orbit vs_wide vs_screen3 vs_big vs_dolly vs_back0 vs_auxwide vs_board
+end
+
+# 4 章「崩れ」9:30〜：展開 2、132 BPM。流れが席を順に崩し（10:00〜12:20）、演者が小節の頭で直す。演者の fc85 はハウスの
+# まま、ベンドの型で揺れ・跳ね・崩落し、最後にテープ止め
+scene ch4 崩れ
+  fade in 0.5
+  seats 4
+  restore all
+  seat 4 start
+  seat 4 gain 1.2
+  light aux 200 t=1
+  seq keep house
+  viz off 1
+  comp on 3
+  light seat2 192 t=1
+  light seat3 192 t=1
+  clock 132
+  wait 3
+  midi 0xBF 104 2
+  midi 0xBF 108 0
+  midi 0xBF 102 0
+  midi 0xBF 103 4
+  clock sync
+  big auto 4
+  view again
+  cam vs_big
+  cycle 10 vs_big vs_react0 vs_react1 vs_orbit vs_screen1 vs_stage vs_aux
+end
+
+# 5 章「全開」13:00〜：展開 3、140 BPM のハーフタイム（half）。15:00 から 170 BPM の DnB（dnb）。カメラも速く
+scene ch5 全開
+  fade in 0.5
+  seats 4
+  restore all
+  seat 4 start
+  seat 4 gain 1.2
+  light aux 200 t=1
+  seq keep half
+  viz on 4 radius=40 wobble=1 spin=20
+  comp on 1
+  light seat2 192 t=1
+  light seat3 192 t=1
+  clock 140
+  wait 3
+  midi 0xBF 104 3
+  midi 0xBF 108 0
+  midi 0xBF 102 0
+  midi 0xBF 103 4
+  clock sync
+  big auto 4
+  view again
+  cam vs_orbit
+  cycle 8 vs_orbit vs_react0 vs_viz vs_big vs_react1 vs_screen0 vs_vizwide vs_dolly vs_screen1 vs_wide vs_auxwide
+end
+
+# 6 章「戻り」16:30〜：北と南の席が抜けて 2 台に戻る。展開 1、120 BPM。演者の fc85 は持続音に戻り、18:00 から最後のハウス
+scene ch6 戻り
+  fade in 0.5
+  seats 2
+  restore all
+  seat 4 start
+  seat 4 gain 1.2
+  light aux 200 t=1
+  seq keep drone
+  viz on 2 radius=34 wobble=0.7 spin=10
+  comp off 4
+  light seat2 120 t=2
+  light seat3 120 t=2
+  clock 120
+  wait 0.2
+  midi 0xBF 104 1
+  midi 0xBF 108 127
+  midi 0xBF 102 0
+  midi 0xBF 103 2
+  clock sync
+  big auto 2
+  view again
+  cam vs_face blend=1
+  cycle 14 vs_face vs_back0 vs_viz vs_back1 vs_wide vs_big vs_vizwide vs_auxwide
+end
+
+# 7 章「終わり」19:00〜：展開 0、112 BPM。演者の fc85 は終わりの持続音（outro）。40 秒でクロックを止め（番の札が STOP、
+# 演者の fc85 の曲も止まって尾を引く）、2 つ並べて暗転
+scene ch7 終わり
+  fade in 0.5
+  seats 2
+  restore all
+  seat 4 start
+  seat 4 gain 1.2
+  light aux 200 t=1
+  seq keep outro
+  viz on 1 radius=28 wobble=0.5 spin=6
+  comp off 1
+  light seat2 120 t=1
+  light seat3 120 t=1
+  clock 112
+  wait 0.2
+  midi 0xBF 104 0
+  midi 0xBF 108 127
+  midi 0xBF 102 0
+  midi 0xBF 103 2
+  clock sync
+  big auto 2
+  view again
+  cycle off
+  cam vs_wide blend=2
+  wait 40
+  clock stop
+  viz off 6
+  light aux 112 t=4
+  big 2 0 1
+  cut vs_big
+  wait 6
+  fade out 5
+end
+
+# ---- デモの映像の流れ（約 3 分 30 秒。tools/previz/vsdemo.py が録る [P]）：20 分の流れを詰めて、2 台→3 台→4 台、崩して
+# 直す、終わりまでを通し、fc85 の画の型を 10 個とも見せる。演者の fc85 の曲（持続音 → ハウス → ハーフタイム → DnB →
+# 終わり）とベンドの型も入れる。章の場面は 20 分の流れと同じ（ch1〜ch5）、崩すところと
+# 終わりはデモの場面（dg1・dg0・demoend）。卓の fc85flow demo で流せる
+
+flow demo デモの映像（約 3 分 30 秒）
+  at 0:00 scene ch1
+  at 0:00 view desk
+  at 0:14 view bars
+  at 0:24 view zoom
+  at 0:34 scene ch2
+  at 0:34 view ring
+  at 0:46 view wire
+  at 0:48 seat 4 start
+  at 0:48 seat 4 gain 1.2
+  at 0:48 light aux 200 t=2
+  at 0:48 seq cut drone 1
+  at 0:52 cut vs_auxwide
+  at 0:58 view scope
+  at 0:59 cut vs_aux
+  at 1:02 cut vs_board
+  at 1:08 scene ch3
+  at 1:08 view grid
+  at 1:20 view echo
+  at 1:24 seq cut house 1
+  at 1:32 view bars 0
+  at 1:32 view scope 1
+  at 1:32 view wire 2
+  at 1:32 view zoom 3
+  at 1:46 scene ch4
+  at 1:46 view desk
+  at 1:54 scene dg1
+  at 2:01 pat 4 stutter
+  at 2:04 view stripe
+  at 2:04 cut vs_aux
+  at 2:08 cam vs_big
+  at 2:08 pat 4 off
+  at 2:10 scene dg0
+  at 2:17 pat 4 tapestop
+  at 2:22 scene ch5
+  at 2:22 view type
+  at 2:24 cut vs_vizwide
+  at 2:29 cut vs_viz
+  at 2:32 view ring 0
+  at 2:32 view echo 1
+  at 2:32 view wire 2
+  at 2:32 view zoom 3
+  at 2:35 pat 4 tapestop
+  at 2:35 cut vs_aux
+  at 2:40 pat 4 off
+  at 2:40 clock 170
+  at 2:40 seq cut dnb 1
+  at 2:40 viz set spin=40 wobble=1.4
+  at 2:41 cut vs_auxwide
+  at 2:46 view stripe
+  at 2:47 cam vs_orbit
+  at 2:56 scene demoend
+  at 2:56 view wire
+  at 3:10 view desk
+  at 3:30 flow stop
+end
+
+# 席 1 を 2 段まで崩し、大きな画面とモニタの寄りで見せて、人物が卓を叩いて直す
+scene dg1
+  glitch 1
+  big 1
+  cut vs_screen1
+  wait 3
+  glitch 1
+  wait 3
+  cut vs_react1
+  wait 1.5
+  restore 1
+  hit 1
+  wait 1.5
+  big auto 4
+  cam vs_big
+  cycle 8 vs_big vs_orbit vs_react1 vs_stage vs_screen3
+end
+
+# 席 0 を 3 段（DOC の線まで）崩して直す
+scene dg0
+  glitch 0
+  glitch 0
+  glitch 0
+  big 0
+  cut vs_screen0
+  wait 4.5
+  cut vs_react0
+  wait 1.5
+  restore 0
+  hit 0
+  wait 1.5
+  big auto 4
+  cam vs_orbit
+  cycle 8 vs_orbit vs_big vs_react0 vs_dolly
+end
+
+# 終わり（7 章を詰めたもの）：2 台に戻し、演者の fc85 は終わりの持続音。20 秒でクロックを止めて 2 つ並べ、暗転
+scene demoend
+  fade in 0.5
+  seats 2
+  restore all
+  seat 4 start
+  seat 4 gain 1.2
+  light aux 200 t=1
+  seq keep outro
+  viz on 1 radius=28 wobble=0.5 spin=6
+  comp off 1
+  light seat2 120 t=1
+  light seat3 120 t=1
+  clock 112
+  wait 0.2
+  midi 0xBF 104 0
+  midi 0xBF 108 127
+  midi 0xBF 102 0
+  midi 0xBF 103 2
+  clock sync
+  big auto 2
+  view again
+  cycle off
+  cam vs_wide blend=2
+  wait 20
+  clock stop
+  viz off 6
+  light aux 112 t=4
+  big 2 0 1
+  cut vs_big
+  wait 5
+  fade out 4
+end
+# ---- 音の球の見た目の見比べ（1 分 10 秒。tools/previz/vsdemo.py --flow vizlooks --seconds 70 で録る [P]）：演者の fc85 の
+# ハウスで、球の寄りを回りながら、候補の型（今は fire と flesh）を替えて見せ、引きを挟む。後半は DnB で歪みを深く速くする。
+# 1 章の場面で始め、その後の手順（カメラと回し）を 1 秒後に上書きする
+flow vizlooks 音の球の見た目の見比べ（1 分 10 秒）
+  at 0:00 scene ch1
+  at 0:01 seat 4 start
+  at 0:01 seat 4 gain 1.2
+  at 0:01 light aux 200 t=1
+  at 0:01 seq cut house 1
+  at 0:01 viz on 2 radius=40 wobble=1 spin=20 look=fire
+  at 0:01 cycle off
+  at 0:01 cam vs_viz
+  at 0:16 viz set look=flesh
+  at 0:30 cut vs_vizwide
+  at 0:30 viz set look=fire
+  at 0:36 viz set look=flesh
+  at 0:42 cam vs_viz
+  at 0:42 clock 170
+  at 0:42 seq cut dnb 1
+  at 0:42 viz set spin=40 wobble=1.4 look=fire
+  at 0:56 viz set look=flesh
+  at 1:10 flow stop
+end

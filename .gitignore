@@ -1,0 +1,7 @@
+build/
+runtime/
+takes/
+config.json
+__pycache__/
+*.wav
+.claude/settings.local.json
