@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """runtime/（動かすのに要る、組んだもの）をそろえる。
 
     py tools/runtime.py                 足りないものを言う

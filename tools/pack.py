@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """共同開発者に渡す zip を作る：コミットしたファイルの全部と runtime/（組んだもの、ROM、SNN の重み）。
 
     py tools/pack.py [--no-snn] [--dirty] [--release]      build/pack/versus-sound-<日付>-<版>.zip

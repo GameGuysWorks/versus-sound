@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """渡す前の確かめ：構文、JSON、台本、2 つの章の書き出し（鳴るか、遅れた音符がないか）。
 
     py tools/check.py            全部（約 20 秒）

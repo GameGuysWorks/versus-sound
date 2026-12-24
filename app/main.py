@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """fc85 2 台の上演の、音だけを鳴らす。ブラウザの画面が卓（Launch Control XL）の代わりになる。
 
     py app/main.py                      鳴らして、画面を開く（start.bat と同じ）

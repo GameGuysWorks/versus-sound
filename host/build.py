@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """ホスト（fc85host.dll）を組む。
 
     py host/build.py            → runtime/fc85host.dll

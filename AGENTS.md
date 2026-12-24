@@ -47,10 +47,11 @@ fc85（架空の 1985年のゲーム機）2 台の上演の、音だけを切り
 | 鳴らさずに WAV に書き出す（決定的に近い。実時間より速い。別々の章は並べて回せる） | `py app/main.py --render 前.wav --chapter c4 --seconds 30` |
 | 台本の誤りだけを見る | `py app/cues.py` |
 | 渡す前の確かめ（構文、JSON、台本、2 つの章の書き出し。約 20 秒） | `py tools/check.py`（`--quick` は書き出しなし） |
-| 音色を足すとき（空きの広い演奏のカートリッジで鳴らす） | `carts/perform` で `py build.py`、`py app/main.py --wide` |
+| 音色を足すとき（空きの広い演奏のカートリッジで鳴らす） | `carts/perform` で `py -3 build.py`、`py app/main.py --wide` |
 | ホストの DLL を組む | `py host/build.py` |
-| カートリッジを組む・試す（隣の fc85 と 68000 の GCC が要る） | `carts/versus` で `py build.py`・`py -m unittest` |
+| カートリッジを組む・試す（隣の fc85 と 68000 の GCC が要る） | `carts/versus` で `py -3 build.py`・`py -m unittest` |
 
+- `py` で「python3 が見つからない」のような誤りが出る PC では、`py -3` にする。
 - `carts/versus` の空きは 350 バイトしかない。足す音色は `carts/perform`（同じ `synth.c`、空き約 700 KB）で作る。`#ifdef SYNTH_GUEST` は対戦のカートリッジの中だけの枝。
 
 ## 仕組み
@@ -61,6 +62,7 @@ fc85（架空の 1985年のゲーム機）2 台の上演の、音だけを切り
 - `app/stage.py` は本体の ZScript（`fc85_cues.zs`・`fc85_bends.zs`・`fc85_versus.zs`）の写しで、名前と順番をそろえてある。本体へは自動で入らないので、振る舞いを変えたら提案メモに書く（本体の側で同じに直す）。
 - ベンドは名前つきの層（lane）で重なる。同じ線を取り合うときは `prio` の大きい方が勝つ。計算は `host/fc85_bendmix.h`。
 - 画面の口は `ctl`（台本）と `show/desk-lcxl.json`（SNN のつまみ）から作る。文字だけが `show/desk-names.json`。
+- 台本やコードの注にある `DR-0xx`・`OI-0xx`・`docs/impl/…`・`docs/story/…`・`trials/…` は、本体（非公開）の文書と道。ここにはない。
 - 台本の中の画の行（`cam`・`light`・`view` など）は、本体の画で使うので消さない。
 - 行の頭の `duo` は 2 台だけの形（本番）、`trio` は 3 台の形だけで読む行。足すときは、どちらも付けないか `duo`。
 
