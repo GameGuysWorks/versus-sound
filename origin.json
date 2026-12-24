@@ -1,8 +1,8 @@
 {
  "project": "sound",
  "base": {
-  "midi-seqgen": "7e26d6caac7d6749f21be7c6a6010436900d9991",
-  "ingame-emulation": "47beee7f01e26fe14aa65dc8f3528c94bfdb2f9c"
+  "midi-seqgen": "9f751c725e5a578cb1a1ded0db50f7dacea7b582",
+  "ingame-emulation": "9cd30b9388192439261b04b8cb3439756d1dd9f6"
  },
  "note": "写したファイルの元の版（ingame-emulation の tools/split.py が書く。手で直さない）",
  "files": {
@@ -374,12 +374,12 @@
   "show/cues.txt": {
    "repo": "ingame-emulation",
    "src": "trials/uzdoom/mod/fc85cues-vs.txt",
-   "sha256": "ec55ef20fe32db4f5e4675225962819b2ca27d0e9f8a02c18679be2da67fa54a"
+   "sha256": "7430a5dbc84609dc369c98c9c0aab3f54a4756e98cb924ef89c96c86f6750613"
   },
   "show/desk-lcxl.json": {
    "repo": "ingame-emulation",
    "src": "trials/uzdoom/desk-lcxl.json",
-   "sha256": "8b66827e3439d077b3721d46d9d98daca4eff171bb6a211ad9a602606a1beb6e"
+   "sha256": "ddf3b1e1852644806c24c14f06d63be0dd8721ff4dd1cf33e3f9a9526c6f04cd"
   },
   "snn/tools/live/live.py": {
    "repo": "midi-seqgen",

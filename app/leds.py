@@ -48,7 +48,8 @@ class Leds:
             d = abs(v - 64)
             return 1 if d < 8 else 2 if d < 40 else 3, 0
         if m == "press":
-            return (3 if t - self.press.get(k, -9) < 0.3 else 1), 0
+            on = a and s.desk_v.get(("cc", int(a[0])), 0) >= 64      # press CC：そのつまみが上がっている間は中くらい
+            return (3 if t - self.press.get(k, -9) < 0.3 else 2 if on else 1), 0
         if m == "toggle":
             return (3, 0) if self.state[k] else (3, 1) if len(e["colors"]) > 1 else (1, 0)
         if m == "glitch":

@@ -919,6 +919,9 @@ class Stage:
             self.choose(a[0], idle, [x.strip() for x in " ".join(a[2 if idle >= 0 else 1:]).split("|")])
         elif v == "turn" and n >= 3:
             items = [x.strip() for x in " ".join(a[2:]).split("|")]
+            if a[1].lower() == "at":       # 流れが替えたので、次に押したらその番号（0 から）の次へ
+                self.turn[a[0]] = max(int(C.num(a[2])), 0)
+                return
             k = self.turn[a[0]] = (self.turn.get(a[0], 0) + (-1 if a[1].lower() == "prev" else 1)) % len(items)
             self.steps(items[k])
         elif v == "snn" and n >= 2:
