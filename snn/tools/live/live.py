@@ -10,6 +10,7 @@ python -P tools/live/live.py --sim tools/live/demo_moves.json --record build/liv
                              [--pattern none|dnb|trap|baile] [--swing 0..1] [--pattern-strength 0..1]
                              [--genre none|dnb|trap|baile] [--head build/model/synth_head.npz]
                              [--extra none|botanica] [--grain 0..1]
+                             [--groove draw|loop]    # how --genre plays: every 16th drawn / loops that develop
 
 Needs numpy only: the model is build/model/snn_np.npz, which tools/model/export_np.py writes from the
 trained snn.pt (and checks against torch) on the machine that trained it.
@@ -50,10 +51,17 @@ The optional genre pattern layer (--pattern, tools/model/patterns.py) plays drum
 grid (1 F8 = 1/24 beat) with swing, richer drum keys, bass/lead minimum note lengths and 808 glide
 (CC5/CC65); swing is the knob "swing". `--extra botanica --genre ...` layers PAD/TEX/chop on the
 SNN genre output (channels 3/4 and free drum keys 60..67) while the "overlay" knob is on.
+`--groove loop` (tools/model/groove.py, docs/impl/groove.md) plays the genres as loops that are answered, thinned
+and broken over 8 bars, with the SNN's wish moving each genre's own onset rates.  There the genre weights at 0
+mean no genre (the base SNN's game-music rhythm; four to the floor with kick_on_beat >= 0.6), the sounds follow
+the genre (808 layer on channel 11, lead doubled on PAD; a turn of lead_prog/bass_prog holds until the next
+genre), and two more knobs work: flavor (0..1, the place in the genre's width: trap 0 sparse .. 1 dense) and
+vary (0..1, how far each phrase wanders from it).
 Buttons: mute_drums, mute_bass, mute_lead, hold (loop the last whole bar from the next bar line), reset
 (start the network's state afresh: a new phrase), overlay_toggle (flip the botanica overlay 0/1),
 tex_mode_cycle (0 -> 1 -> 2 -> 3 -> 0), and genre_dnb / genre_trap / genre_baile (set the colour mix
-to that pure genre).  The live controller map is tools/live/lcxl.json (see docs/impl/live.md §03).
+to that pure genre; genre_none: all weights 0), and phrase (--groove loop: the 8-bar phrases count from the next
+bar line, or from this one when it has just begun; the stage presses it at the head of a chapter).  The live controller map is tools/live/lcxl.json (see docs/impl/live.md §03).
 
 --sim plays without a clock, with knob moves from a JSON file (see demo_moves.json), for tests and for
 renders (tools/model/render.py).
@@ -76,18 +84,19 @@ sys.path.insert(0, os.path.dirname(HERE))
 sys.path.insert(0, HERE)
 
 import numpy as np  # noqa: E402
-from model import snn_np as S, patterns as P, genre as GR, extra as EX, lead as LD  # noqa: E402  (numpy only: no torch on the machine that plays)
+from model import snn_np as S, patterns as P, genre as GR, groove as GV, extra as EX, lead as LD  # noqa: E402  (numpy only: no torch on the machine that plays)
 
 REST, ONSET, HOLD = S.REST, S.ONSET, S.HOLD
 CH_BASS, CH_LEAD, CH_DRUM = 0, 1, 9
+CH_PAD, CH_808 = 2, 10                       # --groove loop: the PAD doubles the lead, the drum part's 808 the bass
 VEL = 100
 ROOTS = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
 SCALE_NAMES = list(S.SCALES)
 BUTTONS = ("mute_drums", "mute_bass", "mute_lead", "hold", "reset",
            "overlay_toggle", "tex_mode_cycle",
-           "genre_dnb", "genre_trap", "genre_baile",
+           "genre_dnb", "genre_trap", "genre_baile", "genre_none", "phrase",
            "shot", "shot_fill", "shot_beat")
-MOMENTARY = ("reset", "shot", "shot_fill")
+MOMENTARY = ("reset", "phrase", "shot", "shot_fill")
 # Shots: TEX (ch 4) program 9 REC LOOP plays REC0 from its head on each key (carts/perform README §02.2),
 # with a stage cue (fc85do words, e.g. "hit 0": a character's firing frames) at the same 16th.
 CH_TEX, SHOT_PROG = 3, 9
@@ -97,7 +106,7 @@ SHOT_BEAT = (4, 12)                          # 16ths of the bar for shot_beat (b
 # after its MIDI: the cue goes 3 MIDI clocks (54 ms at 140 BPM) before the shot's note [P, by eye].
 SHOT_CUE_TICKS = -3
 ACTION_BUTTONS = ("overlay_toggle", "tex_mode_cycle",
-                  "genre_dnb", "genre_trap", "genre_baile")
+                  "genre_dnb", "genre_trap", "genre_baile", "genre_none")
 # Rolled drum lanes: snare/clap and closed/open hats (kick, rim, crash, ride and overlay chops stay).
 ROLL_KEYS = frozenset((38, 39, 40, 42, 44, 46))
 # roll_rate stage -> spacing in 1/96-note ticks (1 F8 each): 1/24, 1/32, 1/48, 1/96 notes.
@@ -111,7 +120,7 @@ def ranges(m):
             "temp": (0.5, 1.5), "bpm": (60.0, 200.0), "swing": (0.0, 1.0),
             "grain": (0.0, 1.0), "tex_mode": (0.0, 3.0), "overlay": (0.0, 1.0),
             "roll_rate": (0.0, 4.0),
-            "lead_var": (0.0, 1.0),
+            "lead_var": (0.0, 1.0), "flavor": (0.0, 1.0), "vary": (0.0, 1.0),
             "lead_prog": (0.0, 13.0), "bass_prog": (0.0, 12.0),
             "lead_morph": (0.0, 1.0), "lead_crush": (0.0, 1.0), "lead_vibrato": (0.0, 1.0),
             **{f"style:{s}": (0.0, 1.0) for s in m.styles},
@@ -138,7 +147,7 @@ class Knobs:
                        "tex_mode": float(int(min(3.0, max(0.0, round(float(tex_mode)))))),
                        "roll_rate": 0.0,
                        "overlay": 1.0, "lead_var": 0.0, "lead_prog": -1.0, "bass_prog": -1.0,
-                       "lead_morph": 0.5, "lead_crush": 0.0, "lead_vibrato": 0.0,
+                       "lead_morph": 0.5, "lead_crush": 0.0, "lead_vibrato": 0.0, "flavor": 0.5, "vary": 0.6,
                        "swing": P.default_swing(self.pattern) if swing is None else float(swing)})
         for g in GR.STYLES:
             self.v[f"genre:{g}"] = 1.0 if g == genre else 0.0
@@ -193,7 +202,7 @@ class Knobs:
             self.v["tex_mode"] = val
             self.changes.append((step, "tex_mode", val))
             return
-        if name.startswith("genre_") and name[6:] in GR.STYLES:
+        if name.startswith("genre_") and name[6:] in (*GR.STYLES, "none"):
             target = name[6:]
             for g in GR.STYLES:
                 self.set(f"genre:{g}", 1.0 if g == target else 0.0, step)
@@ -219,6 +228,10 @@ class Knobs:
         w = np.array([self.v[f"genre:{g}"] for g in GR.STYLES], np.float32)
         s = float(w.sum())
         return w / s if s > 0 else w
+
+    def genre_weights(self):
+        """The weights as they are, for --groove loop: what is missing to 1 is `no genre`."""
+        return np.array([self.v[f"genre:{g}"] for g in GR.STYLES], np.float32)
 
     def line(self):
         m = self.m
@@ -377,7 +390,7 @@ def _msg_prio(msg):
 
 class Player:
     def __init__(self, model, knobs, seed, genre=None, head=None, extra=None, overlay_mode=None,
-                 progs=None):
+                 progs=None, groove="draw"):
         self.m = model
         self.kn = knobs
         self.seed = seed
@@ -396,10 +409,16 @@ class Player:
         self.fx_sent = {}
         self.overlay_on = knobs.v.get("overlay", 1.0) >= 0.5
         self.lead_dev = LD.LeadDeveloper() if self.genre is not None else None
+        self.loops = self.genre is not None and groove == "loop"
+        self.tone_sent = {}                  # (channel, cc or "prog") -> value sent by the genre's sounds
+        self.tone_who = {}                   # channel -> the genre whose sound is on it
+        self.doubled = {CH_808: None, CH_PAD: None}   # keys sounding on the doubling layers
         self._lead_key = None
         if self.genre is not None:
             self.rhythm = None
-            self.gen = GR.GenreGen(model, head, genre, seed=seed, mix=knobs.genre_mix())
+            self.gen = (GV.GrooveGen(model, head, genre, seed=seed, mix=knobs.genre_weights(),
+                                     flavor=knobs.v["flavor"], vary=knobs.v["vary"]) if self.loops else
+                        GR.GenreGen(model, head, genre, seed=seed, mix=knobs.genre_mix()))
             if self.overlay:
                 if self.overlay_mode == "fused":
                     self.fused = EX.FusedOverlay(
@@ -434,7 +453,7 @@ class Player:
     def setup(self):
         """Messages at the start of a set: [(part, bytes)], e.g. the 808 glide CCs."""
         out = []
-        if self.extra is not None and self.genre is None:
+        if (self.extra is not None and self.genre is None) or self.loops:
             return out
         if self.genre is not None:
             pat = self.gen.genre
@@ -484,10 +503,13 @@ class Player:
                     self.extra, seed=self.seed, root=(kn.root or "E"), scale=kn.scale,
                     phrase_bars=self.extra_phrase_bars, grain=kn.v["grain"])
             elif self.genre is not None:
-                t = self.gen.t
-                self.gen = GR.GenreGen(self.m, self.head, self.genre, seed=self.seed,
-                                       mix=kn.genre_mix())
-                self.gen.t = t
+                if self.loops:
+                    self.gen.reseed(self.seed)
+                else:
+                    t = self.gen.t
+                    self.gen = GR.GenreGen(self.m, self.head, self.genre, seed=self.seed,
+                                           mix=kn.genre_mix())
+                    self.gen.t = t
                 if self.lead_dev is not None:
                     self.lead_dev.reset()
                 if self.overlay:
@@ -503,6 +525,10 @@ class Player:
                 t = self.gen.t
                 self.gen = S.Generator(self.m, self.seed, rhythm=self.rhythm)
                 self.gen.t = t
+        if kn.on["phrase"] and self.k % 16 <= 3:
+            kn.on["phrase"] = False
+            if self.loops:
+                self.gen.t = self.k % 16
         t0 = time.perf_counter()
         desc, z, st, bm, lm = kn.arrays()
         if self.rhythm is not None:
@@ -511,7 +537,11 @@ class Player:
             self.gen.grain = kn.v["grain"]
             out = self.gen.next_step()
         elif self.genre is not None:
-            self.gen.set_mix(kn.genre_mix())
+            if self.loops:
+                self.gen.set_mix(kn.genre_weights())
+                self.gen.flavor, self.gen.vary, self.gen.root = kn.v["flavor"], kn.v["vary"], kn.root or "E"
+            else:
+                self.gen.set_mix(kn.genre_mix())
             res = self.gen.step(desc, z, st, kn.v["temp"], bm, lm)
             lead2 = self._develop_lead(res[2][0], res[2][1], self.gen.t - 1)
             res = (res[0], res[1], lead2, res[3])
@@ -539,6 +569,8 @@ class Player:
                         bp_abs = self.m.bass_lo + bp_ if bs_ != REST and bp_ >= 0 else None
                         lp_abs = self.m.lead_lo + lp_ if ls_ != REST and lp_ >= 0 else None
                         extra_events = self.fused.step(dr_in, bs_, bp_abs, ls_, lp_abs, self.gen.mix)
+                        if self.loops:
+                            extra_events = self._thin_overlay(extra_events)
                     else:
                         self.extra_gen.grain = kn.v["grain"]
                         extra_events = self.extra_gen.next_step()
@@ -573,6 +605,9 @@ class Player:
             self.extra_active.clear()
         elif self.genre is not None:
             self.gen.restart()
+            if self.loops:                   # the step made before the start was never sent: its sounds go again
+                self.tone_sent.clear()
+                self.prog_sent.clear()
             if self.overlay:
                 if self.overlay_mode == "fused":
                     self.fused.restart()
@@ -583,6 +618,22 @@ class Player:
         else:
             for h in (self.gen.bh, self.gen.lh):
                 h.age = 0
+
+    def _thin_overlay(self, events):
+        """--groove loop: the overlay leaves the PAD to the doubled lead, and chops the break only at the end of
+        every fourth bar (never in dnb, which cuts its own)."""
+        g = self.gen
+        pad = g.lead_tone[2] is None
+        chop = g.owner["back"] != "dnb" and (g.t - 1) % 64 >= 56
+        keep = []
+        for frac, msg, part in events:
+            on = msg[0] & 0xF0 == 0x90
+            if part == "pad" and on and not pad:
+                continue
+            if part == "drum:chop" and not chop and (on or (CH_DRUM, msg[1]) not in self.extra_active):
+                continue
+            keep.append((frac, msg, part))
+        return keep
 
     @staticmethod
     def _extra_off(ch, key):
@@ -656,6 +707,11 @@ class Player:
             on_at = -yore if (step % 4) != 0 else 0.0
             for ch, lo, (s, p), lane in ((CH_BASS, self.m.bass_lo, bass, "bass"),
                                          (CH_LEAD, self.m.lead_lo, lead, "lead")):
+                vel, twin = VEL, None
+                if self.loops:
+                    twin = ((CH_808, 125) if self.gen.heavy else None) if ch == CH_BASS else \
+                        (CH_PAD, 118) if self.gen.lead_tone[2] else None
+                    vel = VEL if twin is None else 118 if ch == CH_BASS else 124
                 cur = self.sounding[ch]
                 pitch = lo + p if s != REST and p >= 0 else None
                 if s == REST or pitch is None or self.kn.on[f"mute_{lane}"]:
@@ -664,8 +720,10 @@ class Player:
                     new, strike = pitch, True
                 else:
                     new, strike = cur, False
-                glide = P.glide_cc(pat, lane) > 0
-                overlap = P.overlap_ticks(pat, lane) / 6.0
+                glide = (self.gen.slide and ch == CH_BASS) if self.loops else P.glide_cc(pat, lane) > 0
+                overlap = 1.0 / 6.0 if self.loops else P.overlap_ticks(pat, lane) / 6.0
+                if self.loops:
+                    ev += self._double(CH_808 if ch == CH_BASS else CH_PAD, twin, new, strike, on_at, lane)
                 if cur is not None and (new != cur or strike):
                     off_at = -self.note_shift[ch]
                     if strike:
@@ -674,7 +732,7 @@ class Player:
                         off_at += overlap
                     ev.append((off_at, bytes([0x80 | ch, cur, 0]), lane))
                 if strike:
-                    ev.append((on_at, bytes([0x90 | ch, new, VEL]), lane))
+                    ev.append((on_at, bytes([0x90 | ch, new, vel]), lane))
                     self.note_shift[ch] = yore if (step % 4) != 0 else 0.0
                 elif new is None:
                     self.note_shift[ch] = 0.0
@@ -703,10 +761,59 @@ class Player:
         ev.sort(key=lambda e: (e[0], e[1][0] & 0xF0 == 0x90))
         return ev
 
+    def _double(self, ch, twin, new, strike, on_at, lane):
+        """The layer that doubles a voice: (channel, velocity) or None.  Its note ends just before the next one."""
+        ev, cur = [], self.doubled[ch]
+        if cur is not None and (strike or new is None or twin is None):
+            ev.append((max(-0.9, on_at - 1.0 / 6.0), bytes([0x80 | ch, cur, 0]), lane))
+            self.doubled[ch] = None
+        if strike and twin is not None:
+            ev.append((on_at, bytes([0x90 | ch, new, twin[1]]), lane))
+            self.doubled[ch] = new
+        return ev
+
+    def _genre_sounds(self):
+        """--groove loop: the programs and CCs of the genre that owns the bass and the lead, sent one MIDI clock
+        ahead when they change.  A performer's lead_prog/bass_prog holds until the next genre."""
+        kn, g = self.kn, self.gen
+        who = {CH_BASS: g.tone_of, CH_LEAD: g.owner["lead"]}
+        tone, (lprog, lvol, stack) = GV.TONES[g.tone_of], g.lead_tone
+        drum, bass = dict(tone["drum"]), dict(tone["bass"])
+        if stack is not None and tone["heavy"]:      # room for the thick lead
+            drum[30], bass[7] = 108, 104
+        want = {CH_BASS: (tone["prog"], bass, "bass"), CH_LEAD: (lprog, {7: lvol}, "lead"),
+                CH_DRUM: (None, drum, "drums"),
+                CH_PAD: ((stack[0], {7: stack[1], 73: 0, 72: 30}, "lead") if stack else (0, {7: 100}, "pad"))}
+        at = -1.0 / 6.0 if self.k > 1 else 0.0
+        ev = []
+        for ch, name in ((CH_BASS, "bass_prog"), (CH_LEAD, "lead_prog")):
+            if self.tone_who.get(ch) not in (None, who[ch]):
+                kn.touched.discard(name)
+            self.tone_who[ch] = who[ch]
+        for ch, (prog, ccs, part) in want.items():
+            held = {CH_BASS: "bass_prog", CH_LEAD: "lead_prog"}.get(ch) in kn.touched
+            if prog is not None and not held and self.tone_sent.get((ch, "prog"), self.prog_sent.get(ch)) != prog:
+                ev.append((at, bytes([0xC0 | ch, prog]), part))
+                for k in [k for k in self.tone_sent if k[0] == ch]:
+                    del self.tone_sent[k]            # a program change resets the timbre's CCs
+                self.tone_sent[(ch, "prog")] = self.prog_sent[ch] = prog
+                if ch in self.sounding:
+                    self.sounding[ch], self.note_shift[ch] = None, 0.0
+                if ch == CH_LEAD:
+                    self.fx_sent.clear()
+                if ch == CH_PAD:
+                    self.doubled[ch] = None
+                    self.extra_active = {x for x in self.extra_active if x[0] != ch}
+            for cc, val in ccs.items():
+                if self.tone_sent.get((ch, cc)) != val:
+                    ev.append((at, bytes([0xB0 | ch, cc, val]), part))
+                    self.tone_sent[(ch, cc)] = val
+        return ev
+
     def _tone_events(self):
         """Program changes and lead FX CCs for knobs that have been set (not sent before that)."""
         kn = self.kn
-        ev = []
+        ev = self._genre_sounds() if self.loops else []
         for ch, name, part, top in ((CH_BASS, "bass_prog", "bass", 12),
                                     (CH_LEAD, "lead_prog", "lead", 13)):
             if name not in kn.touched:
@@ -718,6 +825,8 @@ class Player:
             if self.prog_sent.get(ch) != prog:
                 ev.append((0.0, bytes([0xC0 | ch, prog]), part))
                 self.prog_sent[ch] = prog
+                for key in [x for x in self.tone_sent if x[0] == ch]:
+                    del self.tone_sent[key]       # the genre's CCs of this part go again with the next step
                 self.sounding[ch] = None          # a program change stops the part's sounding note
                 self.note_shift[ch] = 0.0
                 if ch == CH_LEAD:
@@ -824,6 +933,14 @@ class Player:
         return shot + self._release()
 
     def _release(self):
+        if self.loops:
+            self.doubled = {CH_808: None, CH_PAD: None}
+            on = sorted(self.extra_active) + [(ch, n) for ch, n in self.sounding.items() if n is not None]
+            self.extra_active.clear()
+            self.sounding = {CH_BASS: None, CH_LEAD: None}
+            self.note_shift = {CH_BASS: 0.0, CH_LEAD: 0.0}
+            return ([bytes([0x80 | ch, n, 0]) for ch, n in on]
+                    + [bytes([0xB0 | ch, 123, 0]) for ch in (CH_BASS, CH_LEAD, CH_PAD, CH_TEX, CH_DRUM, CH_808)])
         if self.extra is not None and self.genre is None:
             ev = [bytes([0x80 | ch, key, 0]) for ch, key in sorted(self.extra_active)]
             self.extra_active.clear()
@@ -1172,6 +1289,9 @@ def main():
                          "default: the template's (patterns.json)")
     ap.add_argument("--genre", default="none",
                     help="SNN genre-mode drums with the 6-slot head: none, " + ", ".join(GR.STYLES))
+    ap.add_argument("--groove", choices=("draw", "loop"), default="draw",
+                    help="how --genre plays: draw (every 16th drawn from the heads) or loop (loops that are answered "
+                         "and broken over 8 bars, one sound per genre; tools/model/groove.py)")
     ap.add_argument("--extra", default="none",
                     help="experimental procedural layer outside the SNN (solo, or with --genre as overlay): none, "
                          + ", ".join(EX.STYLES))
@@ -1209,7 +1329,7 @@ def main():
         meta_sim = json.load(open(a.sim, encoding="utf-8"))
         moves = meta_sim.get("moves", [])
         for k in ("bpm", "style", "root", "scale", "seed", "bars", "temp", "pattern", "swing",
-                  "pattern_strength", "genre", "extra", "grain", "overlay_mode", "tex_mode"):
+                  "pattern_strength", "genre", "groove", "extra", "grain", "overlay_mode", "tex_mode"):
             if k in meta_sim:
                 setattr(a, k, meta_sim[k])
         if a.out or a.osc or a.control or a.clock_in or a.stage_osc:
@@ -1323,7 +1443,7 @@ def main():
         print(f"seed {seed}; Ctrl+C stops", flush=True)
 
         player = Player(model, knobs, seed, genre=None if genre == "none" else genre, head=head,
-                        extra=None if extra == "none" else extra,
+                        extra=None if extra == "none" else extra, groove=a.groove,
                         progs={CH_BASS: a.bass_prog, CH_LEAD: a.lead_prog})
         try:
             seats = [int(x) for x in str(a.shot_seats).split(",") if x.strip()]
@@ -1368,7 +1488,8 @@ def main():
                "line_peak_bytes_per_0.1s": lp, "line_limit": S.LINE_BYTES,
                "outputs": len(sinks),
                "pattern": knobs.pattern, "swing": round(knobs.v["swing"], 3),
-               "pattern_strength": knobs.pattern_strength, "genre": genre, "extra": extra,
+               "pattern_strength": knobs.pattern_strength, "genre": genre,
+               "groove": a.groove if genre != "none" else "none", "extra": extra,
                "grain": round(knobs.v["grain"], 3),
                "tex_mode": int(round(knobs.v.get("tex_mode", 0))),
                "overlay": bool(genre != "none" and extra != "none"),

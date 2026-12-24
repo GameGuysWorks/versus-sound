@@ -13,8 +13,8 @@ SNN = os.path.join(ROOT, "snn", "tools")
 DESK = os.path.join(ROOT, "show", "desk-lcxl.json")
 # 上演の始めの設定（本体の trials/uzdoom の既定と同じ）
 START = dict(genre="trap", extra="botanica", overlay_mode="fused", grain=0.55, root="E", scale="minor", seed=20261227,
-             style="nes", temp=1.0)
-START_KNOBS = {"kick_on_beat": 0.15}
+             style="nes", temp=1.0, groove="loop")     # loop：くり返して展開する型。前の鳴らし方は "draw"
+START_KNOBS = {}
 
 
 class Out:
@@ -75,7 +75,7 @@ class Snn:
         for k, v in (START_KNOBS if knobs is None else knobs).items():
             kn.set(k, v)
         kn.changes.clear()
-        self.player = live.Player(model, kn, a["seed"], genre=a["genre"], head=head, extra=a["extra"])
+        self.player = live.Player(model, kn, a["seed"], genre=a["genre"], head=head, extra=a["extra"], groove=a["groove"])
         self.lockstep = lockstep
         self.go, self.idle = threading.Event(), threading.Event()
         self.quit, self.error = False, None

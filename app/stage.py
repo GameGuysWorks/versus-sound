@@ -925,7 +925,12 @@ class Stage:
                 self.src.feed(bytes([0x8F, k, 0]))
                 self._genre_note(k)
             elif n >= 3:
-                self.src.feed(bytes([0xBF, int(C.num(a[1])) & 127, int(C.num(a[2])) & 127]))
+                cc, x = int(C.num(a[1])) & 127, int(C.num(a[2])) & 127
+                self.morph.pop(cc, None)     # 卓で回したのと同じに、動いている途中の morph を止める
+                self.src.feed(bytes([0xBF, cc, x]))
+                self.desk_v[("cc", cc)] = x
+                if cc in self.genre_w:
+                    self.genre_w[cc] = x / 127
         elif v == "view" and n:
             self.view(a[0], a[1] if n > 1 else "")
         elif v == "act" and n:

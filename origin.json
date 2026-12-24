@@ -1,8 +1,8 @@
 {
  "project": "sound",
  "base": {
-  "ingame-emulation": "213989ab2c0c2322c050c3708c8f94236be642e8",
-  "midi-seqgen": "9382fe5b5b395f64f42ae517c145d8bdddaccb79"
+  "ingame-emulation": "f701eb3a4ed750cea62b03823c8a16f1fd5f0445",
+  "midi-seqgen": "4ceb3c1f5d838e9fda0caee4ca1fe1be79d9ccdb"
  },
  "note": "写したファイルの元の版（ingame-emulation の tools/split.py が書く。手で直さない）",
  "files": {
@@ -374,17 +374,17 @@
   "show/cues.txt": {
    "repo": "ingame-emulation",
    "src": "trials/uzdoom/mod/fc85cues-vs.txt",
-   "sha256": "db654d66a2d5a5b34faa05aa2d3205d24fb79270eda41afbb986e846193cff19"
+   "sha256": "526bbca5a2727787d93b54e1c3a723bb26345663e76b099c116f67d1bd412bda"
   },
   "show/desk-lcxl.json": {
    "repo": "ingame-emulation",
    "src": "trials/uzdoom/desk-lcxl.json",
-   "sha256": "46cc4e74aac1c948bcf5bd08f605f5cbc7a4be1e0e9ff87a3f2c0bb7d33e600a"
+   "sha256": "130aa665da969a63559e9b43a60a860467c947a6abe6aa033fd9c272fc381a32"
   },
   "snn/tools/live/live.py": {
    "repo": "midi-seqgen",
    "src": "tools/live/live.py",
-   "sha256": "6c279e221496b0564a8e646b5a99a165a0e5c4fef5530db4e6a243046dfce544"
+   "sha256": "57bab5acbe0edb8931dc53797b15874dfd254fc2d9ad118a54d543f1466ba791"
   },
   "snn/tools/live/osc.py": {
    "repo": "midi-seqgen",
@@ -405,6 +405,11 @@
    "repo": "midi-seqgen",
    "src": "tools/model/genre.py",
    "sha256": "38e3669f1e1e67b117c8e459207a478962cc23104a8284015f3b334153479f0a"
+  },
+  "snn/tools/model/groove.py": {
+   "repo": "midi-seqgen",
+   "src": "tools/model/groove.py",
+   "sha256": "4806c8b74888cd92b24596975de25cff61db4f879ce9335213e60bd77a62c31e"
   },
   "snn/tools/model/lead.py": {
    "repo": "midi-seqgen",
