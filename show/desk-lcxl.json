@@ -1,19 +1,20 @@
 {
- "_about": "演者の卓（Launch Control XL、factory template 8、チャンネル 16）の、live.py（midi-seqgen の SNN）の側の割り当て [P]（DR-030。live.py --map に渡す）。左の 5 列が音楽（1 太鼓、2 ベースと型の幅、3 リード、4 リードの変化、5 ジャンルと粒）で、右の 3 列（つまみ 18〜20・34〜36・54〜56、フェーダー 82〜84、ボタン 58〜60・90〜92）と横のボタンと矢印は舞台が使う（trials/uzdoom/mod/fc85cues-vs.txt の ctl）。ノート 121〜125 は卓にない番号で、舞台が台本の手順 snn から送れる（125 は 8 小節の句の数え直し。章の頭で送る）。つまみ 14・30 は、2026-12-24 にベースの音色と跳ね具合から、型の幅（flavor）と句ごとの振れ（vary）に替えた（DR-045。音色はジャンルに付いて替わる）。",
+ "_about": "演者の卓（Launch Control XL、factory template 8、チャンネル 16）の、live.py（midi-seqgen の SNN）の側の割り当て [P]（DR-030。live.py --map に渡す）。左の 5 列が音楽（1 太鼓、2 ベースと型の幅、3 リード、4 リードの変化、5 ジャンルと粒）で、右の 3 列（つまみ 18〜20・34〜36・54〜56、フェーダー 82〜84、ボタン 58〜60・90〜92）と横のボタンと矢印は舞台が使う（trials/uzdoom/mod/fc85cues-vs.txt の ctl）。ノート 121〜125 は卓にない番号で、舞台が台本の手順 snn から送れる（125 は 8 小節の句の数え直し。章の頭で送る）。つまみ 14・30 は、2026-12-24 にベースの音色と跳ね具合から、型の幅（flavor）と句ごとの振れ（vary）に替えた（DR-045。音色はジャンルに付いて替わる）。2026-12-24 に、5 列目の下のボタン（89）を、粒の入れ切りから「粒の区間」（bloom。リズムが退いて、和音と粒が前に出る。もう一度押すと、次の小節の頭でリズムが戻る）に替えた（DR-046）。粒を消すのは、5 列目のフェーダーを下まで下げる。CC 22・23 とノート 120 も卓にない番号で、舞台が送る（bloom、ミニマルの重み、ミニマルだけに）。",
  "channel": 16,
  "cc": {
   "13": "syncopation", "29": "kick_on_beat", "49": "roll_rate", "77": "drum_density",
   "14": "flavor", "30": "vary", "50": "root", "78": "bass_density",
   "15": "lead_prog", "31": "lead_register", "51": "scale", "79": "lead_density",
   "16": "lead_morph", "32": "lead_crush", "52": "lead_vibrato", "80": "lead_var",
-  "17": "genre:dnb", "33": "genre:trap", "53": "genre:baile", "81": "grain"
+  "17": "genre:dnb", "33": "genre:trap", "53": "genre:baile", "81": "grain",
+  "22": "bloom", "23": "genre:minimal"
  },
  "note": {
   "41": "mute_drums", "73": "shot",
   "42": "mute_bass", "74": "shot_fill",
   "43": "mute_lead", "75": "shot_beat",
   "44": "hold", "76": "reset",
-  "89": "overlay_toggle",
-  "121": "genre_dnb", "122": "genre_trap", "123": "genre_baile", "124": "genre_none", "125": "phrase"
+  "89": "bloom_toggle",
+  "120": "genre_minimal", "121": "genre_dnb", "122": "genre_trap", "123": "genre_baile", "124": "genre_none", "125": "phrase"
  }
 }

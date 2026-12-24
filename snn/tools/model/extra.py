@@ -512,8 +512,16 @@ class FusedOverlay:
     ``tex_mode`` (0 normal STONE/FOLEY by grain, 1 REC0 grain=BOWL GRN program 1, 2 REC1 grain=
     STONE GRN program 2, 3 REC0 loop=REC LOOP program 9) is checked at beat boundaries (every
     4 steps); the recorded REC0/REC1 containers come from fc85 Audio IN (see freedoom_sounds.py).
+    ``front`` (set between calls; --groove loop's grain part) puts these layers before the genre: the
+    grains no longer wait for the SNN's notes but play on through chord tones, from the break's own grains
+    into the sparse or dense ones, and the PAD holds three-note chords for two bars.
+    ``fit`` (set by --groove loop) keeps the grains far enough apart for their length.  The cartridge has two
+    grain voices, so a denser rate cuts each grain before it has swelled: 10 to 14 dB quieter (measured).
+    ``level`` is the TEX volume (CC 7) the player should send: the sources differ in loudness.
     """
     TEX_PROGRAMS = (None, 1, 2, 9)
+    FRONT_SOURCES = ((4, 1, 2), (4, 3, 1))      # BREAK GRN first, then BOWL and STONE, or FOLEY and BOWL; four bars each
+    FRONT_LEVEL = {1: 122, 2: 127, 3: 125, 4: 98}
 
     def __init__(self, style="botanica", seed=0, root="E", scale="minor", grain=DEFAULT_GRAIN,
                  tex_mode=0):
@@ -529,6 +537,7 @@ class FusedOverlay:
         self.scale = scale
         self.grain = check_grain(grain)
         self.tex_mode = _norm_tex_mode(tex_mode)
+        self.front = self.fit = False
         self._pool = _scale_pool(root, scale, 48, 84)
         self.restart()
 
@@ -545,8 +554,38 @@ class FusedOverlay:
         self.cc_last = {}                   # CC number -> last sent value
         self.cur_prog = None
         self.pos = 0
+        self.front_t = 0                    # steps since the grains came to the front
+        self.chord = None                   # the scale pitch the front chords stand on
         self.chop_busy_until = 0
         self.rng = np.random.default_rng([self.seed & 0xFFFFFFFF, 0x46554E45])  # "FUSE"
+
+    @property
+    def level(self):
+        if self.front:
+            return self.FRONT_LEVEL.get(self.cur_prog, 112)
+        return int(round(_lerp(64, 124, check_grain(self.grain))))
+
+    def _front_pitch(self, lead):
+        """A pitch for the grains in front: mostly a tone of the chord, sometimes the lead's."""
+        if lead is not None and self.rng.random() < 0.35:
+            return _fold_pitch(int(lead), 52, 84)
+        base = self.chord if self.chord is not None else self._pool[0]
+        return _fold_pitch(self._degree_pitch(base, int(self.rng.choice((0, 0, 2, 4, 4, 7, 8)))), 52, 84)
+
+    def _front_chord(self, root_pitch, start, add):
+        """Three notes for two bars: the bass note's pitch, a third or fifth, and a tone above."""
+        pc = int(root_pitch if root_pitch is not None else self._pool[0]) % 12
+        base = next((p for p in self._pool if p % 12 == pc), self._pool[0])
+        self.chord = base
+        keys = [base]
+        for deg in (4, 8) if self.rng.random() < 0.5 else (2, 6) if self.rng.random() < 0.5 else (4, 9):
+            key = self._degree_pitch(base, deg)
+            if key not in keys:
+                keys.append(key)
+        dur = int(self.rng.choice((150, 168, 186)))
+        for key in keys:
+            add(start, 2, bytes([0x92, int(key), int(self.rng.integers(92, 118))]), "pad")
+        self.pad_active = [(int(key), start + dur) for key in keys]
 
     def _degree_pitch(self, base, deg):
         """A scale pitch `deg` scale steps above `base` (both in the configured key)."""
@@ -566,6 +605,8 @@ class FusedOverlay:
         g = check_grain(self.grain)
         tm = _norm_tex_mode(self.tex_mode)
         w = _norm_mix(mix)
+        front = bool(self.front)
+        self.front_t = self.front_t + 1 if front else 0
         start = self.t * 6
         cur = self.future.pop(self.t, [])
 
@@ -604,7 +645,9 @@ class FusedOverlay:
         # a note can start under the new program at the same beat.
         if self.t % 4 == 0:
             beat = self.t // 4
-            if tm == 0:
+            if tm == 0 and front:
+                prog = self.FRONT_SOURCES[int(g >= 0.5)][self.front_t // 64 % 3]
+            elif tm == 0:
                 prog = 2 if g < 0.5 else 3
             else:
                 prog = self.TEX_PROGRAMS[tm]
@@ -630,7 +673,16 @@ class FusedOverlay:
                     84: int(round(np.clip(scat, 10, 120))),
                     108: int(round(np.clip(win, 24, 48))),
                     107: self.pos}
-            if self.t == 0:
+            if front:                            # one long breath over eight bars, and the grains travel through the sound
+                swell = 0.5 - 0.5 * float(np.cos(2 * np.pi * self.front_t / 128.0))
+                vals.update({110: int(round(_lerp(104, 48, g) - 16 * swell)),
+                             84: int(round(_lerp(26, 78, g) + 24 * swell)), 108: int(round(_lerp(48, 34, g))),
+                             112: 64 + (1 if self.front_t // 64 % 2 == 0 else -1) * int(round(_lerp(5, 18, g)))})
+            elif self.cc_last.get(112, 64) != 64:
+                vals[112] = 64
+            if self.fit:
+                vals[109] = min(vals[109] if not front else 127, int(112.8 - 0.776 * vals[110]))
+            if not self.cc_last:
                 for num, val in ((104, 0), (105, 0), (106, 127), (108, vals[108]), (112, 64)):
                     add(start, 0, bytes([0xB3, num, val]), "tex")
                 for num in (109, 110, 84, 107):
@@ -638,8 +690,8 @@ class FusedOverlay:
                     self.cc_last[num] = vals[num]
                 self.cc_last[108] = vals[108]
             else:
-                for num in (108, 109, 110, 84, 107):
-                    if self.cc_last.get(num) != vals[num]:
+                for num in (108, 109, 110, 84, 107, 112):
+                    if num in vals and self.cc_last.get(num) != vals[num]:
                         add(start, 0, bytes([0xB3, num, vals[num]]), "tex")
                         self.cc_last[num] = vals[num]
 
@@ -647,7 +699,7 @@ class FusedOverlay:
         if self.tex_active is not None and self.tex_active[1] <= start:
             add(max(start, self.tex_active[1]), 1, bytes([0x83, self.tex_active[0], 0]), "tex")
             self.tex_active = None
-        if self.tex_active is not None and self.silent_steps > 4:
+        if self.tex_active is not None and self.silent_steps > 4 and not front:
             add(start, 1, bytes([0x83, self.tex_active[0], 0]), "tex")
             self.tex_active = None
         tex_source = None
@@ -657,7 +709,15 @@ class FusedOverlay:
             tex_source = int(bass_pitch)
         elif self.last_voice is not None and self.silent_steps <= 4:
             tex_source = self.last_voice
-        if tex_source is not None and self.silent_steps <= 4:
+        if front:
+            if self.tex_active is None and self.rng.random() < _lerp(0.30, 0.75, g):
+                key = self._front_pitch(lead_pitch if lead_on else None)
+                long = self.rng.random() >= g
+                dur = int(self.rng.choice((36, 48, 72, 96) if long else (12, 15, 18, 24, 36)))
+                at = start + int(self.rng.choice((0, 0, 2, 3, 4)))
+                add(at, 2, bytes([0x93, key, int(self.rng.integers(100, 127))]), "tex")
+                self.tex_active = (key, at + dur)
+        elif tex_source is not None and self.silent_steps <= 4:
             new_key = _fold_pitch(tex_source, 52, 84)
             trigger = False
             if self.tex_active is None:
@@ -691,8 +751,13 @@ class FusedOverlay:
 
         # -- PAD: 2-note chord at the bar start, rooted on the SNN bass/lead pitch class --------
         if self.t % 16 == 0:
+            keep = front and self.front_t > 16 and self.chord is not None and self.t % 32 == 16
+            self.pad_keep = []
             for key, off_tick in self.pad_active:
-                add(max(start, off_tick), 1, bytes([0x82, key, 0]), "pad")
+                if keep and off_tick >= start + 6:
+                    self.pad_keep.append((key, off_tick))
+                else:
+                    add(max(start, off_tick), 1, bytes([0x82, key, 0]), "pad")
             self.pad_active = []
             root_pitch = None
             if bass_on:
@@ -705,7 +770,11 @@ class FusedOverlay:
                 root_pitch = self.last_lead
             elif self.last_voice is not None:
                 root_pitch = self.last_voice
-            if root_pitch is not None and self.silent_steps < 8:
+            if keep:
+                self.pad_active = self.pad_keep       # the second bar of a chord
+            elif front:
+                self._front_chord(root_pitch, start, add)
+            elif root_pitch is not None and self.silent_steps < 8:
                 pc = root_pitch % 12
                 bases = [p for p in self._pool if p % 12 == pc]
                 base = bases[0] if bases else 48 + pc

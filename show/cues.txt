@@ -55,7 +55,7 @@ onload fc85vs setup
 #   下のつまみ 連打の速さ 主音       音階       ビブラート   Baile         音を砕く      歌声の線（A・B） 吠えを絵に
 #   フェーダー 太鼓の密度 密度       密度       展開の量     粒の量        音程を落とす  つなぎの刻み     吠える
 #   上のボタン 消す       消す       消す       小節の繰返し 次のジャンル  1 オクターブ下 片側を切る       ひと吠え
-#   下のボタン 効果音     効果音 3 連 効果音 2・4 拍 作り直す 粒の入切      音を刻む      音色の入れ替え   テープを止める
+#   下のボタン 効果音     効果音 3 連 効果音 2・4 拍 作り直す 粒の区間      音を刻む      音色の入れ替え   テープを止める
 #   横のボタン Device・Mute：A・B を崩す   Solo・Record Arm：A・B を直す（小節の頭で押す）
 #   ▲ 全部を元に戻す（崩れ、型、線、つまみの線）  ▼ 曲げる相手（全部 → 演者 → A・B）
 #   ▶ 始める・次の章へ（0.35 秒の長押し）  ◀ 次の章の取り消し（1.5 秒の長押しで、終わりへ）
@@ -292,7 +292,7 @@ led xl note 73 green press
 led xl note 74 green press
 led xl note 75 green toggle
 led xl note 76 amber press
-led xl note 89 green toggle on
+led xl note 89 green front 22
 led xl note 90 red hold chop
 led xl note 91 red hold swap
 led xl note 92 red hold tape
@@ -1254,8 +1254,10 @@ end
 # 章の頭で句（8 小節）も数え直す（snn note 125）。間は音の担当の手が勝つ。
 flow vs2 2 台の対戦 20 分（仮）
   quant 8
+  # snn cc 22 が粒の区間（DR-046）：127 でリズムが 2 小節かけて退き、和音と粒が前に出る。76 なら 808 とリードは残る。0 で、次の小節の
+  # 頭にリズムがそろって戻る（戻る前の拍は切れ端が刻む。半小節早く送って長くする）。81 は粒の量（少ない石の粒 〜 密な粒）
   # 1 章「二人」：暗い広間に 2 台の卓だけが灯る。2 人の兜の寄りで始め、8 小節目から広間が明るくなり、番の席の色（A 緑、B 赤）に
-  # 染まる。曲は 120 BPM のゲームのリズムで始まり、8 小節目から 4 つ打ち。20 小節目から速くなり、24 小節目で 150 BPM の Trap と
+  # 染まる。曲は 120 BPM の粒と和音だけで始まり、8 小節目から 4 つ打ち（ゲームのリズム）。20 小節目から速くなり、24 小節目で 150 BPM の Trap と
   # 打ち合い（卓球台）に入る。展開 0（DR-045）
   chapter c1 72 二人
     bar 0 snn note 125
@@ -1297,6 +1299,9 @@ flow vs2 2 台の対戦 20 分（仮）
     bar 0 snn cc 29 20
     bar 0 snn cc 14 40
     bar 0 snn cc 30 76
+    bar 0 snn cc 22 127
+    bar 0 snn cc 81 24
+    bar 7.5 snn cc 22 0
     bar 0 big auto 2
     bar 0 view desk
     bar 0 cut vs_open
@@ -1326,8 +1331,8 @@ flow vs2 2 台の対戦 20 分（仮）
     bar 64 view rally
     every 8 from=15.75 choose c1 idle=2 lane kana 1 | lane cyan 1 | lane magenta 1 | lane unravel 1 | lane wash 1 | lane kanji 1
   # 2 章「下地」：150 BPM の Trap のまま、リードが厚くゆるやかになる。青緑の広間がゆっくり青、紫へ流れる。長い画（8 小節）で、盤・
-  # 演者の卓・真上から。40 小節目から潜る場面（水の中のように音も揺れ、ハットが減る）、80 小節目で広間の灯りを落とし、廃液と
-  # 演者の卓だけが光る。104 小節目から密になって、次の章へ上る。展開 1
+  # 演者の卓・真上から。40 小節目から潜る場面（水の中のように音も揺れ、リズムが退いて粒と和音だけになる）、80 小節目で広間の灯りを落とし、廃液と
+  # 演者の卓だけが光る（太鼓も消え、808 と粒とリードだけ）。104 小節目から密になって、次の章へ上る。展開 1
   chapter c2 120 下地
     bar 0 snn note 125
     bar 0 seats 2
@@ -1363,13 +1368,17 @@ flow vs2 2 台の対戦 20 分（仮）
     bar 0 clock 150 4
     bar 0 clock sync
     bar 0 snn morph 17=0,33=127,53=0,14=64 2
+    bar 0 snn cc 22 0
+    bar 0 snn cc 81 64
     bar 0 big auto 2
     bar 0 view ring
     trio bar 0 cam vs_auxwide
     duo bar 0 cam vs_dolly
     bar 0 bank music 8,8,4,4,8
     bar 16 view wire
-    bar 40 snn morph 14=12 2
+    bar 40 snn cc 22 127
+    bar 40 snn cc 81 38
+    bar 55.5 snn cc 22 0
     bar 40 tint hall 2848ff t=12
     bar 40 view dive
     bar 40 cut vs_bigclose
@@ -1385,6 +1394,9 @@ flow vs2 2 台の対戦 20 分（仮）
     bar 80 view grid
     bar 80 cut vs_biglow
     bar 80 snn morph 14=30 2
+    bar 80 snn cc 22 76
+    bar 80 snn cc 81 88
+    bar 95.5 snn cc 22 0
     bar 96 view ring
     bar 96 tint hall 8038e8
     bar 96 light hall 160 t=10
@@ -1394,7 +1406,8 @@ flow vs2 2 台の対戦 20 分（仮）
     every 16 from=15.5 choose c2 idle=4 lane wash 2 | lane unravel 2 | lane kanji 2 | lane cyan 2 | lane split 2
   # 3 章「走る」：130 BPM のヨレたバイレファンキ（4 つ打ちではない）。夕焼けの赤紫と橙で、低い太鼓に広間が明るむ。カメラは 2 小節と
   # 1 小節で切る。31 小節目で音が 1 オクターブ落ちて真っ暗になり（音は止めない。DR-035）、32 小節目で走る道。48 小節目から席ごとに
-  # 違う型。60 小節目から速くなり、63 小節目にもう一度暗くして、64 小節目から 172 BPM の DnB（道もいちばん速い）。128 小節目から 2 周目
+  # 違う型。56 小節目でリズムが粒に溶け、60 小節目から速くなり、63 小節目にもう一度暗くして、64 小節目から 172 BPM の DnB（道もいちばん
+  # 速い）。112 小節目から太鼓が抜けて粒だけになり、128 小節目から 2 周目
   chapter c3 152 走る
     bar 0 snn note 125
     bar 0 seats 2
@@ -1430,6 +1443,8 @@ flow vs2 2 台の対戦 20 分（仮）
     bar 0 clock 130 4
     bar 0 clock sync
     bar 0 snn morph 17=0,33=0,53=127,14=40 2
+    bar 0 snn cc 22 0
+    bar 0 snn cc 81 64
     bar 0 snn cc 29 20
     bar 0 big auto 2
     bar 0 view bars
@@ -1449,10 +1464,13 @@ flow vs2 2 台の対戦 20 分（仮）
     bar 48 tint hall b040ff t=6
     bar 48 view scope 1
     bar 56 view type
+    bar 56 snn cc 22 127
+    bar 56 snn cc 81 108
     bar 60 clock 172 4
     bar 62 snn morph 17=127,53=0,14=50 2
     bar 63 lane swap 4
     bar 63 blackout 4
+    bar 63.5 snn cc 22 0
     bar 64 seq cut dnb 1
     bar 64 view drive
     bar 64 white
@@ -1464,9 +1482,12 @@ flow vs2 2 台の対戦 20 分（仮）
     bar 96 tint hall 20b8ff t=6
     bar 96 snn morph 14=90 4
     bar 112 view stripe
+    bar 112 snn cc 22 127
+    bar 112 snn cc 81 70
     bar 120 view rally
     bar 127 lane oct 4
     bar 127 blackout 4
+    bar 127.5 snn cc 22 0
     bar 128 view drive
     bar 128 white
     bar 128 cut vs_bigclose
@@ -1474,7 +1495,7 @@ flow vs2 2 台の対戦 20 分（仮）
     bar 144 view zoom
     every 8 from=7.5 choose c3 idle=2 lane chop 2 | lane kana 2 | lane half 2 & lane magenta 1 | lane swap 2 | lane wash 1 & lane chop 1 | lane kanji 2 | lane split 1 | lane oct 2
   # 4 章「崩れ」：150 BPM の密な Trap（歪んだ 808 と太いリード）、展開 2。赤い警報の光がちらつく。流れが A と B を交互に崩し、音の担当が小節の頭で直す。演者の fc85 も
-  # ベンドの型で揺れる。48 小節目から字が化け続け、71 小節目で真っ暗になって、72 小節目から対決（番の席の色）。80 小節目に 2 台とも
+  # ベンドの型で揺れる。48 小節目から字が化け続け、56 小節目で曲も粒に崩れ、71 小節目で真っ暗になって、72 小節目から対決（番の席の色）。80 小節目に 2 台とも
   # 崩れて、灯りが 2 小節消える（モニタの光だけ）。カメラの組は 32・72・88 小節目で入れ替える
   chapter c4 112 崩れ
     bar 0 snn note 125
@@ -1510,6 +1531,8 @@ flow vs2 2 台の対戦 20 分（仮）
     bar 0 clock 150 4
     bar 0 clock sync
     bar 0 snn morph 17=0,33=127,53=0,14=112 2
+    bar 0 snn cc 22 0
+    bar 0 snn cc 81 100
     bar 0 snn cc 29 20
     bar 0 big auto 2
     bar 0 view desk
@@ -1529,8 +1552,10 @@ flow vs2 2 台の対戦 20 分（仮）
     bar 48 view type
     bar 48 tint hall ff2010 t=1
     every 2 from=48 until=64 choose c4a lane kanji 4 | lane kana 4
+    bar 56 snn cc 22 127
     bar 64 glitch 1
     bar 71 blackout 4
+    bar 71.5 snn cc 22 0
     bar 71.75 view clash
     bar 72 white
     bar 72 flicker hall 0
@@ -1549,7 +1574,7 @@ flow vs2 2 台の対戦 20 分（仮）
     bar 96 pat 4 drift
     every 8 from=7.5 choose c4 idle=2 lane split 2 | lane chop 2 | lane unravel 2 | lane swap 2 & lane wash 1 | lane pour 2 | lane chop 1 & lane magenta 1
   # 5 章「決闘」（DR-022 [P]）：息を入れる章。広間は真っ暗で、2 人の卓にだけ灯りが当たる。2 台を演者のカートリッジにして旋律を
-  # 投げ合う（2 台で 1 つの曲）。150 BPM の Trap。16 小節目から A の呼びを崩し（線を渡って B の返しも崩れる）、40 小節目から
+  # 投げ合う（2 台で 1 つの曲）。150 BPM の Trap（24〜40 小節は太鼓と 808 が退き、投げ合う旋律と粒だけ）。16 小節目から A の呼びを崩し（線を渡って B の返しも崩れる）、40 小節目から
   # B のうまさを下げる。灯りの色と大きな画面の
   # 見せ方は途中で 2 度替える。64 小節目から部屋が明るくなって、次の章へ上る
   chapter c5 80 決闘
@@ -1559,6 +1584,8 @@ flow vs2 2 台の対戦 20 分（仮）
     bar 0 flicker hall 0
     bar 0 scene duel
     bar 0 snn morph 17=0,33=127,53=0,14=44 2
+    bar 0 snn cc 22 0
+    bar 0 snn cc 81 45
     bar 0 snn cc 29 20
     bar 0 light hall 12
     bar 0 light stage 20
@@ -1577,6 +1604,8 @@ flow vs2 2 台の対戦 20 分（仮）
     bar 16 tint seat1 ff50c0 t=1
     bar 16 big auto 2
     bar 24 view desk
+    bar 24 snn cc 22 102
+    bar 39.5 snn cc 22 0
     bar 40 view roll
     bar 40 tint seat0 ffd040 t=1
     bar 40 tint seat1 9050ff t=1
@@ -1598,7 +1627,7 @@ flow vs2 2 台の対戦 20 分（仮）
     every 8 from=15.5 choose c5 idle=2 lane kana 2 | lane magenta 2 | lane unravel 2 | lane cyan 2 | lane wash 1 | lane pour 1
   # 6 章「全開」：2 台を輪のカートリッジに戻し（起動済みの控えに差し替わる）、150 BPM の密な Trap、48 小節目から 172 BPM の
   # DnB。展開 3。音の球と画面の崩れ、速い切り替え。広間の色は 8 小節（後半は 4 小節）ごとに替わる。44 小節目からテンポを上げていき（DR-035）、
-  # 46 小節目から 2 小節の闇の後、荒れ地。96 小節目からは、それまでに見せた場面を 4 小節ずつ総ざらいする
+  # 46 小節目から 2 小節の闇の後、荒れ地。72〜88 小節は太鼓が抜けて粒だけになり、カメラも長くなる。96 小節目からは、それまでに見せた場面を 4 小節ずつ総ざらいする
   chapter c6 128 全開
     bar 0 snn note 125
     bar 0 pulse dark off
@@ -1622,6 +1651,8 @@ flow vs2 2 台の対戦 20 分（仮）
     bar 0 comp on 1
     bar 0 bank full 2,2,1,1 shuffle
     bar 0 snn morph 17=0,33=127,53=0,14=110 2
+    bar 0 snn cc 22 0
+    bar 0 snn cc 81 80
     bar 0 snn cc 29 20
     every 8 from=8 until=44 view zoom,ring,echo,type,stripe
     every 8 from=8 until=44 turn c6a next tint hall 7828ff | tint hall 10b0ff | tint hall ff2890 | tint hall 40e060 | tint hall ff8010
@@ -1639,9 +1670,16 @@ flow vs2 2 台の対戦 20 分（仮）
     bar 48 bank full 1,1,1,1,2 shuffle
     bar 64 view drive
     bar 72 view stripe
+    bar 72 snn cc 22 127
+    bar 72 snn cc 81 120
+    bar 72 bank full 4 shuffle
+    bar 72 pulse hall low 0.4
     bar 80 glitch 1
     bar 80 view echo
     bar 84 pat 4 stutter
+    bar 87.5 snn cc 22 0
+    bar 88 bank full 1,1,1,1,2 shuffle
+    bar 88 pulse hall beat 0.45
     bar 88 restore 1
     bar 88 pat 4 off
     bar 88 view range
@@ -1654,7 +1692,7 @@ flow vs2 2 台の対戦 20 分（仮）
     every 4 from=52 turn c6b next tint hall ff2890 | tint hall 10b0ff | tint hall 40e060 | tint hall ff8010 | tint hall 7828ff | tint hall ffe020
     every 4 from=51.5 choose c6 idle=2 lane magenta 2 | lane chop 2 | lane cyan 1 & lane oct 1 | lane kanji 2 | lane swap 2 | lane wash 1 & lane half 1 | lane split 2 | lane chop 1 & lane kana 1 | lane unravel 2 | lane pour 1
     bar 120 pat 4 drift
-  # 7 章「終わり」：112 BPM のゲームのリズム（ジャンルなし）、展開 0。琥珀の灯りが、広間、段の順に消え、24 小節目から夜明けの青が差す。成績の画面の後、16 小節目に 1 章の打ち合いが同じ
+  # 7 章「終わり」：112 BPM のゲームのリズム（ジャンルなし）、展開 0。14 小節目からリズムが順に退き、和音と粒だけが残る。琥珀の灯りが、広間、段の順に消え、24 小節目から夜明けの青が差す。成績の画面の後、16 小節目に 1 章の打ち合いが同じ
   # カメラの順で、揺れて戻ってくる。28 小節目から 2 台、32 小節目から演者の fc85 が、止まらずにゆっくり消えていき（DR-035）、
   # 2 つ並べて暗転し、流れを終える
   chapter c7 26 auto 終わり
@@ -1690,6 +1728,9 @@ flow vs2 2 台の対戦 20 分（仮）
     bar 0 clock 112 8
     bar 0 clock sync
     bar 0 snn morph 17=0,33=0,53=0 2
+    bar 0 snn cc 22 0
+    bar 0 snn cc 81 40
+    bar 14 snn morph 22=127,81=20 6
     bar 0 snn cc 29 20
     bar 0 big auto 2
     bar 0 view tape
@@ -1728,6 +1769,8 @@ flow vs2 2 台の対戦 20 分（仮）
     bar 0 seq seat 4
     bar 0 pat 4 off
     bar 0 seat 4 start
+    bar 0 snn cc 22 127
+    bar 0 snn cc 81 16
     bar 0 comp off 1
     bar 0 pulse dark off
     bar 0 glow 1

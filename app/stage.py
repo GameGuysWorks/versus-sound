@@ -400,6 +400,11 @@ class Stage:
             self.src.feed(bytes([st, n, v]))
             if kind == "note" and v:
                 self._genre_note(n)
+                for e in self.cues.leds:        # 粒の区間のボタン：流れが送る CC と同じ値を覚える
+                    if e["mode"] == "front" and (e["type"], e["num"]) == (kind, n):
+                        k = ("cc", int(e["args"][0]))
+                        self.morph.pop(k[1], None)
+                        self.desk_v[k] = 0 if self.desk_v.get(k, 0) >= 64 else 127
             key = (kind, n)
             if v == 0 or kind == "cc" and v < 64:
                 self.long = [x for x in self.long if x[0] != key]

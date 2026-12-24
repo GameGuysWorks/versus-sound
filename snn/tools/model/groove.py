@@ -8,6 +8,8 @@
   phrase wanders from the knob by itself.  For dnb and baile the same two knobs go from plain to cut up.
 - With every genre weight at 0 there is no genre: rhythm, bass and lead all come from the base SNN (game music only).
 - Between genres the parts change hands one after another at half-bar lines instead of being blended.
+- `bloom` 0 .. 1 is the grain part: the rhythm steps back (hats, percussion, kick and snare, 808, lead, in this order) and the PAD
+  chords and grains of extra.py's fused overlay come to the front.  The parts leave over two bars and come back together at a bar line.
 - The lead is the base SNN's (game music) with a share of the head trained on synthetic phrases (`LEAD_GAME`).
 
 The SNN itself is not changed: same sizes, same weights.  The heads read the spikes of both layers.
@@ -22,23 +24,32 @@ LANES = GR.LANES
 KICK, SNARE, CLAP, RIM, HAT, OHAT, SHAKER, PERC = (LANES.index(n) for n in
                                                    ("kick", "snare", "clap", "rim", "hat", "ohat", "shaker", "perc"))
 LEAD_GAME = 0.75                              # share of the game-music readout in the lead of a genre [P]
-STYLES = ("game", "baile", "trap", "dnb")     # the order in which the parts change hands
+STYLES = ("game", "minimal", "baile", "trap", "dnb")      # the order in which the parts change hands
+GENRES = (*GR.STYLES, "minimal")              # the genre weights a player sets: the three the heads know, and one of rules only
 GROUP_AT = {"back": 0.35, "bass": 0.5, "lead": 0.55, "perc": 0.7, "hat": 0.75}
 GROUP = {KICK: "back", SNARE: "back", CLAP: "back", RIM: "perc", PERC: "perc", SHAKER: "hat", HAT: "hat", OHAT: "hat"}
 PHRASE, LOOP = 128, 32                        # 16ths
+GRAIN = "grain"                               # who plays a part that has stepped back
+FRONT_AT = {"hat": 0.2, "perc": 0.4, "back": 0.5, "bass": 0.7, "lead": 0.85}      # how far bloom is open when a part leaves
+FRONT_STEP = 0.3                              # and how much it opens at each half-bar line
+FRONT = 0.5                                   # from here on the grains are in front (no kick, no snare)
 
 # Sound of each genre on the perform cartridge (README §02): bass program, CCs of the bass, CCs of the drum part.
 # heavy: the drum part's 808 (ch 11), driven, doubles the bass note: the weight and the attack that stand in for a kick.
-_DRUM = {30: 110, 33: 110, 34: 110, 37: 0, 86: 18, 87: 70}
+_DRUM = {30: 110, 32: 110, 33: 110, 34: 110, 37: 0, 86: 18, 87: 70}
 _808 = {**_DRUM, 30: 127, 33: 100, 37: 127, 86: 48, 87: 40}
 TONES = {
     "game": dict(prog=2, bass={7: 100, 65: 0, 5: 20}, drum=_DRUM, heavy=False),
     "trap": dict(prog=2, bass={7: 127, 65: 0, 5: 0}, drum=_808, heavy=True),
     "baile": dict(prog=2, bass={7: 127, 65: 0, 5: 0}, drum=_808, heavy=True),
     "dnb": dict(prog=6, bass={7: 110, 65: 0, 5: 30}, drum={**_DRUM, 30: 120, 34: 112}, heavy=False),
+    "minimal": dict(prog=7, bass={7: 127, 65: 0, 5: 0}, drum={**_DRUM, 30: 127, 32: 127, 33: 127}, heavy=False),
+    GRAIN: dict(prog=0, bass={7: 44, 65: 0, 5: 30}, drum={**_DRUM, 30: 90, 34: 120}, heavy=False),
 }
 # Lead: program, volume, and the PAD program and volume that doubles it (None: no doubling).  Trap has three, along its width.
-LEADS = {"game": (0, 92, None), "baile": (0, 84, None), "dnb": (0, 84, None)}
+LEADS = {"game": (0, 92, None), "baile": (0, 84, None), "dnb": (0, 84, None), "minimal": (3, 122, None), GRAIN: (7, 124, None)}
+LEAD_CCS = {"minimal": {79: 0, 75: 66, 72: 52}, GRAIN: {79: 0, 75: 64, 72: 74}}      # BELL and HOLLOW, plucked: no sustain, a short or slow release
+MINIMAL_PAD = (4, {7: 118, 73: 0, 72: 70, 79: 0, 75: 88})      # WARM(UNI) as a struck chord that dies away
 TRAP_LEADS = ((0.36, (3, 100, None)), (0.68, (5, 127, (3, 112))), (9.0, (6, 127, (4, 112))))
 
 
@@ -54,6 +65,8 @@ TRAP_CLAP = (_r("5 0 15 0 5 0 12 0 99 0 5 0 12 0 32 0  8 0 46 0 20 0 10 0 99 0 1
 TRAP_OPEN = {0: 0.35, 4: 0.25, 12: 0.2, 20: 0.5, 28: 0.4}
 BAILE_808 = _r("95 0 0 25 19 0 19 0 12 6 44 0 69 0 0 6  69 0 0 25 25 0 19 0 31 6 19 12 62 6 19 12")
 BAILE_KICK = _r("99 0 7 7 0 4 9 0 30 5 19 0 0 13 14 2  86 0 1 7 0 4 8 1 33 2 23 7 0 11 12 4")
+MINIMAL_KICK = _r("99 0 0 10 0 0 26 12 22 0 44 12 0 0 12 0  92 0 0 12 0 0 30 14 16 0 48 10 0 0 16 6")
+MINIMAL_BASS = _r("92 0 0 14 0 0 26 0 0 0 34 0 0 0 20 0  12 0 0 26 0 0 30 0 0 0 38 0 0 12 0 0")
 BAILE_FIGS = (((3, 6, 12), (3, 6, 12)), ((3, 6, 12), (3, 6, 11, 14)), ((3, 6, 11, 14), (3, 6, 12)), ((3, 6, 11, 14), (3, 6, 11, 14)))
 
 # Half-bar cells of a break: K kick, S snare, g ghost, o open hat, . only the hats go on.  Own patterns.
@@ -61,6 +74,11 @@ DNB_1 = ("K...S...", "K...S..g", "K..KS...", "K.K.S..g", "K.K.S.Kg", "K..KS..g",
 DNB_2 = ("..K.S...", "..K.S..g", "K.K.S...", ".gKKS..g", ".gK.S..g", ".gK.S.og", "Kg.KS...", ".gKKSgKg", "..KgS.Kg", ".gK...Sg")
 DNB_CUT = ("SgKSgKSg", "K.SK.SK.", "S.S.S.S.", "KKgSKKgS", "SgSgSgSg", ".gK...S.", "K..S..K.")
 SLICE = {"K": 60, "S": 64, "g": 63, "o": 67, ".": 62}      # the same cell on the cartridge's own break (keys 60..67)
+
+# The grain part: the small sounds (rim, clap, tambourine, cowbell, claves), and the PAD programs its phrases go through
+CLICKS, CLICK_W = (37, 39, 54, 56, 71), (0.30, 0.12, 0.20, 0.17, 0.21)
+CLICK_SLOTS = (0.36, 0.12, 0.10, 0.16, 0.10, 0.16)         # most of them off the grid
+GRAIN_PADS = ((1, 88), (2, 122), (3, 127), (8, 127), (11, 74))      # HOLLOW, VOX PAD, GLASS, SWEEP, IMAGE PAD, at one loudness
 
 
 def logit(p):
@@ -94,6 +112,7 @@ class Out:
         self.bass = False
         self.hold = 4
         self.slices = None
+        self.raw = []                         # the grain part's clicks: (fraction, key, velocity, length, lane)
 
     def put(self, lane, vel, slot=0):
         self.hit[lane, slot], self.vel[lane, slot] = 1, int(min(127, max(1, vel)))
@@ -314,14 +333,119 @@ class Dnb(Grammar):
         return o
 
 
+class Minimal(Grammar):
+    """Little, repeated, and slowly shifting.  Two or three kicks a bar and never a floor, soft off-beat hats, a rim for a backbeat;
+    a cell of clicks and the lead go round in lengths that do not fit the bar.  Every two bars one step of each changes."""
+    change = 0.25
+
+    def plan(self, T, c):
+        r, f = c.rng, self.point
+        self.len = int(r.choice((5, 7, 9, 11)))
+        self.lead_len = int(r.choice((10, 12, 14, 18, 20)))
+        self.keys = [int(x) for x in r.choice((37, 54, 56, 71), size=2, replace=False)]
+        self.ring, self.nk, self.nb, self.last = {}, 0, 0, -9
+        self.gap = int(r.integers(3))             # what the third round leaves out: 0 the kick's second bar, 1 the hats, 2 nothing
+        self.odd = 0.06 + 0.36 * f
+
+    def step(self, T, c):
+        i, q, o, d, k, r = T % LOOP, T % 16, Out(), c.dev, c.k, c.rng
+        n = T % PHRASE // LOOP
+        orn, low, syn = k["ornament"], k["low"], k["sync"]
+        if q == 0:
+            self.nk = 0
+        if i == 0:
+            self.nb, self.last = 0, -9
+            if n:
+                self.ring.pop(int(r.integers(self.len)), None)
+
+        def draw():
+            return dict(k=q == 0 or (self.nk < 2 and c.want(MINIMAL_KICK[i], d[KICK], 0.6, syn)),
+                        b=self.nb < 4 and i - self.last > 2 and c.want(min(0.97, MINIMAL_BASS[i]), d[KICK], 0.5, low),
+                        r=(q == 12 and c.want(0.8, d[SNARE], 0.5)) or (q == 4 and c.want(0.3, d[SNARE], 0.6, syn)),
+                        h=(q % 4 == 2 and c.want(0.9, d[HAT], 0.4, orn)) or (q % 2 == 1 and c.want(self.odd, d[HAT], 0.6, orn)),
+                        o=q == 14 and c.want(0.12, d[OHAT], 0.6, orn))
+        e = self.cell(T, draw)
+        if e["k"] and (q == 0 or self.nk < 2) and not (n == 2 and self.gap == 0 and i >= 16):
+            self.nk += q > 0
+            o.put(KICK, 127 if q == 0 else 112)
+        if e["b"]:
+            o.bass, o.hold = True, 3
+            self.last, self.nb = i, self.nb + 1
+        if e["r"]:
+            o.put(RIM, 126 if q == 12 else 106)
+        if e["h"] and not (n == 2 and self.gap == 1):
+            o.put(HAT, 120 if q % 4 == 2 else 86)
+        if e["o"]:
+            o.put(OHAT, 90)
+        j = T % PHRASE % self.len                 # the clicks' own round, from the second round on
+        if j not in self.ring:
+            self.ring[j] = (self.keys[int(r.random() < 0.35)], int(r.integers(82, 114))) if c.want(0.3 + 0.12 * self.point, d[PERC], 0.8, orn) else None
+        if self.ring[j] and n:
+            o.raw.append((0.0, *self.ring[j], 0.2, "perc"))
+        return o
+
+
+class Grain(Grammar):
+    """The rhythm has stepped back: a few clicks off the grid where the SNN wants a hit, one long low note, and a run of
+    clicks into every fifth bar.  When the rhythm is about to return, the break stutters up to the bar line."""
+    pad = GRAIN_PADS[0]
+
+    def plan(self, T, c):
+        self.pad = GRAIN_PADS[int(c.rng.integers(len(GRAIN_PADS)))]
+        self.run, self.bass, self.n = {}, {0: 30}, 0
+
+    def pitch(self, i, root, c):
+        """The chords stand on the bass: the key's root at the head of the phrase, then where the SNN goes."""
+        at = (self.n, i)
+        if at not in self.pit:
+            self.pit[at] = root if at == (0, 0) or c.rng.random() < 0.4 else c.pick()
+        return self.pit[at]
+
+    def click(self, c, vel):
+        return int(c.rng.choice(CLICKS, p=CLICK_W)), int(c.rng.choice(6, p=CLICK_SLOTS)), int(vel + c.rng.integers(-14, 15))
+
+    def step(self, T, c):
+        i, o, d, k, r = T % LOOP, Out(), c.dev, c.k, c.rng
+        g, orn = k["grain"], k["ornament"]
+        if i == 0:
+            self.n = T % PHRASE // LOOP
+            self.bass = [{0: 30}, {0: 15, 16: 14}, {0: 22, 24: 7}, {}][int(r.choice(4, p=(0.45, 0.25, 0.18, 0.12)))] if self.n else {0: 30}
+        o.bass, o.hold = i in self.bass, self.bass.get(i, 14)
+
+        def draw():
+            return dict(a=self.click(c, 66) if c.want(0.07 + 0.12 * g, max(d[RIM], d[PERC], d[SNARE]), 0.8, 0.6 * orn) else None,
+                        b=self.click(c, 54) if c.want(0.03 + 0.12 * g, d[HAT], 0.8, 0.6 * orn) else None,
+                        k=i % 16 == 0 and c.want(0.3, d[KICK], 0.5))
+        e = draw() if r.random() < 0.3 else self.cell(T, draw)
+        if c.g.returning:                         # the last steps before the bar line
+            left = 16 - T % 16
+            for s in (0, 2, 4) if left <= 2 else (0, 3) if left <= 6 else (0,):
+                o.raw.append((s / 6, SLICE["S"] if left % 4 else SLICE["K"], min(120, 118 - 5 * left + s), 0.15, "chop"))
+            return o
+        if e["k"]:
+            o.put(KICK, 74)
+        if T % 64 == 60 and r.random() < 0.65:    # a run of clicks, quickening, into the next four bars
+            at = int(r.integers(0, 8))
+            for j in range(int(r.integers(4, 8))):
+                self.run.setdefault(T + at // 6, []).append((at % 6, int(r.choice(CLICKS, p=CLICK_W)), 46 + 7 * j))
+                at += int(r.choice((1, 2, 3, 3)))
+        for key, slot, vel in [x for x in (e["a"], e["b"]) if x]:
+            o.raw.append((slot / 6, key, max(30, vel), 0.3, "perc"))
+        for slot, key, vel in self.run.pop(T, []):
+            o.raw.append((slot / 6, key, vel, 0.15, "perc"))
+        return o
+
+
 class GrooveGen(GR.GenreGen):
     """See the module text.  step() returns what GenreGen.step returns; `yore`, `tone_of`, `heavy` and `slide` are for the player."""
 
     def __init__(self, model, head, genre=None, seed=0, mix=None, voice=None, flavor=0.5, vary=0.6, warm=64):
         self.weights = {s: 0.0 for s in STYLES}
         self.owner = {g: None for g in GROUP_AT}
-        self.play = {"trap": Trap(), "baile": Baile(), "dnb": Dnb()}
+        self.play = {"trap": Trap(), "baile": Baile(), "dnb": Dnb(), "minimal": Minimal(), GRAIN: Grain()}
         self.flavor, self.vary, self.root = float(flavor), float(vary), "E"
+        self.bloom, self.grain = 0.0, 0.35        # what the player asks for
+        self.front, self.age = None, 0            # how far the grain part is open now; steps since the start
         super().__init__(model, head, genre=genre, seed=seed, mix=mix, voice=voice)
         self.ctx = Context(self)
         self.idx = {d: i for i, d in enumerate(model.descriptors)}
@@ -353,23 +477,48 @@ class GrooveGen(GR.GenreGen):
     def restart(self):
         super().restart()
         self._forget()
+        self.front, self.age = None, 0
 
     # -- who plays what ------------------------------------------------------------------------------
     def set_mix(self, mix):
-        """The three genre weights as they are (not normalised): what is missing to 1 is `game`."""
+        """The genre weights as they are (not normalised; the last, minimal, may be left out): what is missing to 1 is `game`."""
         w = np.maximum(np.asarray(mix, dtype=F32), 0.0)
-        if w.shape != (len(GR.STYLES),):
-            raise ValueError(f"mix needs {len(GR.STYLES)} weights")
+        if w.shape == (len(GR.STYLES),):
+            w = np.append(w, F32(0))
+        if w.shape != (len(GENRES),):
+            raise ValueError(f"mix needs {len(GENRES)} weights")
         s = float(w.sum())
         if s > 1.0:
             w = w / s
-        self.weights = {**dict(zip(GR.STYLES, (float(x) for x in w))), "game": max(0.0, 1.0 - s)}
-        if s > 0.02:                              # the heads and the overlay keep the last genre colour when there is none
+        self.weights = {**dict(zip(GENRES, (float(x) for x in w))), "game": max(0.0, 1.0 - s)}
+        w = w[:len(GR.STYLES)]
+        if w.sum() > 0.02:                        # the heads and the overlay keep the last genre colour when there is none
             self.mix = (w / w.sum()).astype(F32)
-        elif not hasattr(self, "mix") or float(np.sum(self.mix)) < 0.5:
+        elif len(getattr(self, "mix", ())) != len(w) or float(np.sum(self.mix)) < 0.5:
             self.mix = np.ones(len(GR.STYLES), F32) / len(GR.STYLES)
         self.genre_idx = int(np.argmax(self.mix))
         self.genre = GR.STYLES[self.genre_idx]
+
+    def _step_back(self, T):
+        """Open the grain part a step further, or close it at a bar line.  True when the rhythm returns: a new phrase starts."""
+        was, want = self.front, float(np.clip(self.bloom, 0.0, 1.0))
+        if was is None or (want > was and self.age <= 16):      # at the start of a set there is nothing to hand over
+            self.front = want
+        elif want > was:
+            self.front = min(want, was + FRONT_STEP)
+        elif T % 16 == 0:
+            self.front = want
+        return was is not None and self.front < FRONT <= was
+
+    @property
+    def returning(self):
+        """The rhythm comes back at the next bar line."""
+        return self.bloom < FRONT <= (self.front or 0.0)
+
+    @property
+    def grains(self):
+        """The grain part's PAD and grains are in front."""
+        return (self.front or 0.0) >= FRONT
 
     def _owners(self):
         """The parts change hands one after another; asked at half-bar lines."""
@@ -380,9 +529,13 @@ class GrooveGen(GR.GenreGen):
                 if c > u:
                     who = s
                     break
+            if (self.front or 0.0) >= FRONT_AT[g]:
+                who = GRAIN
             if who != self.owner[g]:
                 if who in self.play and who not in self.owner.values():
                     self.play[who].fresh = True
+                if g == "lead" and {GRAIN, "minimal"} & {who, self.owner[g]}:
+                    self.leadmem = {}
                 self.owner[g] = who
 
     @property
@@ -407,13 +560,23 @@ class GrooveGen(GR.GenreGen):
         who = self.owner.get("lead") or "game"
         if who != "trap":
             return LEADS[who]
-        return next(t for top, t in TRAP_LEADS if self.play["trap"].point < top)
+        tone = next(t for top, t in TRAP_LEADS if self.play["trap"].point < top)
+        return (*tone[:2], None) if self.grains else tone      # the PAD plays the grain part's chords
+
+    @property
+    def pad_tone(self):
+        """(program, CCs) of the PAD when it does not double the lead."""
+        if self.grains:
+            prog, vol = self.play[GRAIN].pad
+            return prog, {7: vol, 73: 74, 72: 88}
+        return MINIMAL_PAD if self.owner.get("lead") == "minimal" else (0, {7: 100})
 
     # -- one 16th ------------------------------------------------------------------------------------
     def _knobs(self, desc):
         v = lambda name, mid, gain: float(np.clip(gain * (float(desc[self.idx[name]]) - mid), -2.0, 2.0)) if name in self.idx else 0.0
         return dict(ornament=v("drum_density", 0.264, 5.0), low=v("bass_density", 0.376, 3.0), sync=v("syncopation", 0.264, 2.5),
-                    four=float(desc[self.idx["kick_on_beat"]]) if "kick_on_beat" in self.idx else 0.0, flavor=self.flavor, vary=self.vary)
+                    four=float(desc[self.idx["kick_on_beat"]]) if "kick_on_beat" in self.idx else 0.0, flavor=self.flavor, vary=self.vary,
+                    grain=self.grain)
 
     def _root(self):
         """The bass's home note: the key's root from B0 (23) to A#1 (34)."""
@@ -433,11 +596,19 @@ class GrooveGen(GR.GenreGen):
             return a if b is None or w >= 1.0 else w * a + (1 - w) * np.maximum(n(np.asarray(b, np.float64)), -6.0)
         ls = self._state(mixed(o["lead_state"], vls), self.ls, 0.8 * temp)
         lp = self._pitch(mixed(o["lead_pitch"], vlp), 0.9 * temp, lm) if ls == ONSET else self.lp if ls == HOLD else -1
-        ll = 64 if self.owner["lead"] == "dnb" else 32
+        who = self.owner["lead"]
+        if who in (GRAIN, "minimal") and ls == ONSET and self.rng.random() < 0.5:
+            ls, lp = REST, -1                     # a thin lead
+        ll = 64 if who in ("dnb", GRAIN) else 32
         i, n = T % ll, T % PHRASE
         if n == 0:
             self.leadmem = {}
         answer = n >= PHRASE - 16 or (64 <= n < 72)     # an answer in the middle of the phrase and at its end
+        if who == "minimal":                      # a round of its own length; one step of it changes every two bars
+            ll = self.play[who].lead_len
+            i, answer = n % ll, False
+            if n % LOOP == 0:
+                self.leadmem.pop(int(self.rng.integers(ll)), None)
         if i in self.leadmem and not answer:
             ls, lp = self.leadmem[i]
             if ls == HOLD:
@@ -479,7 +650,10 @@ class GrooveGen(GR.GenreGen):
         m, T = self.m, self.t
         q = T % 16
         if T % 8 == 0 or self.owner["back"] is None:
+            if self._step_back(T):
+                T = self.t = 0
             self._owners()
+        self.age += 1
         pos = m.pos_input(T)
         lg, spikes, self.state = m.step(np.concatenate([self.prev, pos, np.asarray(desc, F32), np.asarray(z, F32),
                                                         np.asarray(style, F32)]), self.state)
@@ -506,7 +680,7 @@ class GrooveGen(GR.GenreGen):
             for p in self.play.values():
                 p.pit = {}
         outs, game = {}, None
-        for s in set(self.owner.values()):
+        for s in dict.fromkeys(self.owner.values()):      # in the order of the parts: the same seed gives the same notes
             if s == "game":
                 game = self._game(o, T, temp, bass_mask, k["four"])
                 outs[s] = game[0]
@@ -537,7 +711,7 @@ class GrooveGen(GR.GenreGen):
         for li in range(len(LANES)):
             src = outs[self.owner[GROUP[li]]]
             hits[li], vels[li] = src.hit[li], src.vel[li]
-        if k["four"] >= 0.9 and self.owner["back"] != "game":
+        if k["four"] >= 0.9 and self.owner["back"] not in ("game", GRAIN):
             hits[KICK, 0] = q % 4 == 0
             vels[KICK, 0] = 118
         if bs == ONSET and self.heavy and hits[KICK].any():
@@ -554,6 +728,7 @@ class GrooveGen(GR.GenreGen):
                     pevs.append((s / 6.0 + early, int(GR.KEYS[lane]), int(vels[li, s]), float(max(0.05, dur)), lane))
         if back.slices is not None:
             pevs += back.slices
+        pevs += outs[self.owner["perc"]].raw
         flags = np.array([hits[KICK].any(), hits[SNARE].any() or hits[CLAP].any(), hits[HAT].any() or hits[OHAT].any()], F32)
         self.prev = m.events_to_input(flags, bs, bp, ls, lp)
         self.prev_lf = hits.any(-1).astype(np.uint8)
