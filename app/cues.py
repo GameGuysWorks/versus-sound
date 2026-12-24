@@ -130,8 +130,8 @@ class Cues:
                 continue
             t = s.split()
             v = t[0].lower()
-            if v in ("duo", "trio") and len(t) > 1:
-                if v == "trio":
+            if v in ("duo", "trio", "board") and len(t) > 1:      # board：FPGA の板で動かすときだけの行（本体の側）
+                if v != "duo":
                     continue
                 t = t[1:]
                 s = " ".join(t)

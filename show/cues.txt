@@ -17,7 +17,8 @@
 # 2 台だけの形（CVAR fc85_duo。DR-042。本番の形）：演者の fc85（席 4）はいない。A（席 0）が曲の太鼓・低音・粒、B（席 1）が旋律・
 # 和音を、対戦の画と掛け合いの音と一緒に鳴らす。見えている本体が、聞こえている本体で、曲げる本体。台本の seat 4 …・handover・
 # seq seat・pat 4 … は、その 2 台への手順に読み替わる（fc85_cues.zs の DuoExec。seat 4 start・stop・fade・gain は曲の大きさ）。
-# 形ごとに違う行は、頭に duo（2 台だけの形）か trio（演者の fc85 のある形）を付ける。
+# 形ごとに違う行は、頭に duo（2 台だけの形）か trio（演者の fc85 のある形）を付ける。FPGA の板の 2 台で動かすとき（OI-027）だけの
+# 行は、頭に board を付ける。
 
 group hall 1
 group stage 2
@@ -889,6 +890,8 @@ scene opening 起動の画面
   seat 0 cart main
   seat 1 cart main
   wait 3
+  # 板は、カートリッジを差すのに 1 台 約 0.5 秒かかる（席 0、席 1 の順）
+  board wait 1
   seat 4 fade 1 0
   # カートリッジを差し直したので、SNN の今の音色とつまみを送り直す
   duo seat 4 replay

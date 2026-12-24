@@ -806,7 +806,7 @@ class Stage:
         v, a = t[0].lower(), t[1:]
         n, a0 = len(a), a[0].lower() if len(t) > 1 else ""
         rest = " ".join(a)
-        if v in ("duo", "trio"):
+        if v in ("duo", "trio", "board"):
             if v == "duo" and n:
                 self.step(rest, no)
         elif v in C.VISUAL:
