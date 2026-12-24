@@ -1,8 +1,8 @@
 {
  "project": "sound",
  "base": {
-  "ingame-emulation": "bbdfc1797d1432173efda62698d71deb03a07a41",
-  "midi-seqgen": "9382fe5b5b395f64f42ae517c145d8bdddaccb79"
+  "midi-seqgen": "9382fe5b5b395f64f42ae517c145d8bdddaccb79",
+  "ingame-emulation": "4c2a34851666fe21d65e13e740aee1f1908c01ed"
  },
  "note": "写したファイルの元の版（ingame-emulation の tools/split.py が書く。手で直さない）",
  "files": {
@@ -44,7 +44,7 @@
   "carts/perform/README.md": {
    "repo": "ingame-emulation",
    "src": "carts/perform/README.md",
-   "sha256": "4e33ef081bf0e261912edbe2278eee58a9c1b88e83705586abe45d12ee37a200"
+   "sha256": "42640e466c03420609c3903254d47585d485d9634c49a64a17b2db47f1870a73"
   },
   "carts/perform/build.py": {
    "repo": "ingame-emulation",
@@ -119,12 +119,12 @@
   "carts/perform/roll.c": {
    "repo": "ingame-emulation",
    "src": "carts/perform/roll.c",
-   "sha256": "987c27a3025e1d0c97e329834343f2675fcd9a3696267474e346643fd950fd41"
+   "sha256": "bb199f7ec3c4625ccb8a5a9e8a55dbd0312ee819cbab8af169aee39611ba69e3"
   },
   "carts/perform/scene_roll.py": {
    "repo": "ingame-emulation",
    "src": "carts/perform/scene_roll.py",
-   "sha256": "886d2e3d9555e379993ce1a901ed041edd06d7468cec5da3ab1d439f891c577f"
+   "sha256": "f77a91725d7b4e1950084c8daade256cd6ce73590177b86bf6f8b87c5c761c8c"
   },
   "carts/perform/screen.c": {
    "repo": "ingame-emulation",
@@ -169,7 +169,7 @@
   "carts/versus/README.md": {
    "repo": "ingame-emulation",
    "src": "carts/versus/README.md",
-   "sha256": "1a9d20ecc00a74f8b2a4b9c783245c3211818b31070a0343d45f45af3788e4d9"
+   "sha256": "a529032e52c50ff41c3d61f348adf4bd6bec3e4cb393af9d492b169082916313"
   },
   "carts/versus/band.c": {
    "repo": "ingame-emulation",
@@ -249,32 +249,32 @@
   "carts/versus/sc_clash.c": {
    "repo": "ingame-emulation",
    "src": "carts/versus/sc_clash.c",
-   "sha256": "9d1f4dca821d2167f9a66ab6fb0c4510c515f291a15bf31503c19759559c49bd"
+   "sha256": "d8bac2e1ff1af7778ee382f7f3d81f89ff6b7cacebebc1d553db2f1a2ecc771a"
   },
   "carts/versus/sc_dive.c": {
    "repo": "ingame-emulation",
    "src": "carts/versus/sc_dive.c",
-   "sha256": "f6999771c5993ce4981b4333393cb2ca36ef94a1055dea50a8645536c076b31f"
+   "sha256": "c61bdd87e8333713d0110d3202580d278bf3e7c7887911e47d067b6d49263f55"
   },
   "carts/versus/sc_drive.c": {
    "repo": "ingame-emulation",
    "src": "carts/versus/sc_drive.c",
-   "sha256": "a6f396c1f590c4b7d47fef91d148b590281d8cc7c45fe021fa763e3ad7be58ee"
+   "sha256": "f0c2127ead16003e0e5c409a7d72ec872b8bb301e75a69e3d319a298f230a47a"
   },
   "carts/versus/sc_rally.c": {
    "repo": "ingame-emulation",
    "src": "carts/versus/sc_rally.c",
-   "sha256": "867c9e7711b3be6c98382a86f37151492dd6bf15da3ea6c54038fdd000fdbbe5"
+   "sha256": "13eff409f357489645d5de8c38949c8d57feff11c3568a976dc5f3bce148283d"
   },
   "carts/versus/sc_range.c": {
    "repo": "ingame-emulation",
    "src": "carts/versus/sc_range.c",
-   "sha256": "8b32a5720a3991f24db1703ca0e6340ba643f5b1fa5cfc9612eaf7b30ddf8b7b"
+   "sha256": "f8c4c777dc8a0fb2d786847d2a3bb330f23c68632b5eda2b0abfa47d62fec0b7"
   },
   "carts/versus/sc_tape.c": {
    "repo": "ingame-emulation",
    "src": "carts/versus/sc_tape.c",
-   "sha256": "d18aa012bfb51fbfec597b45c4b434e27682fc6fb23ac956025fca7f1b958c54"
+   "sha256": "3579253b87a42682cbdc99d551aae1cdd6268b701e94c5513fdd468e5980bd62"
   },
   "carts/versus/scene.h": {
    "repo": "ingame-emulation",
@@ -299,7 +299,7 @@
   "carts/versus/scene_tape.py": {
    "repo": "ingame-emulation",
    "src": "carts/versus/scene_tape.py",
-   "sha256": "dcad6071c78e13b9bcc3718000344f96af62c00c9b08193ce8a4126bbfd7ef61"
+   "sha256": "22c0c4a4fac093927fd8bc90eef3d7e20f433ad2beb2b24b483f74c2d04e1c47"
   },
   "carts/versus/scenes.c": {
    "repo": "ingame-emulation",
@@ -309,7 +309,7 @@
   "carts/versus/scenes.py": {
    "repo": "ingame-emulation",
    "src": "carts/versus/scenes.py",
-   "sha256": "7c184f54fb4f9352026c85453281fcb397a54e5a0873cd8e9dec7519ed3ec2db"
+   "sha256": "827097fa3526c9ad2e66056cfbebb1c1ec86b3ef59499ed61fe36508e8e30e01"
   },
   "carts/versus/sound.c": {
    "repo": "ingame-emulation",
@@ -339,7 +339,7 @@
   "carts/versus/views3d.c": {
    "repo": "ingame-emulation",
    "src": "carts/versus/views3d.c",
-   "sha256": "797a1f47f271f8bd2b73726dcfce4fbe0493a4a5a0ad1e85d6830f90bf490a8a"
+   "sha256": "7cd1c41baa647212028dfd5c005ee63595eda6f3bb9a5eba6737d3e30188a26c"
   },
   "carts/versus/vs.h": {
    "repo": "ingame-emulation",
@@ -374,7 +374,7 @@
   "show/cues.txt": {
    "repo": "ingame-emulation",
    "src": "trials/uzdoom/mod/fc85cues-vs.txt",
-   "sha256": "14264f3d844f53abaf523e922d0b4221620545dfa79d57f0448a31278719ea46"
+   "sha256": "92134520494a8f7d2c57efbb6be65d4e59e775093e5f057f58f9d2e2ef9b1dd9"
   },
   "show/desk-lcxl.json": {
    "repo": "ingame-emulation",
@@ -385,6 +385,11 @@
    "repo": "midi-seqgen",
    "src": "tools/live/live.py",
    "sha256": "6c279e221496b0564a8e646b5a99a165a0e5c4fef5530db4e6a243046dfce544"
+  },
+  "snn/tools/live/osc.py": {
+   "repo": "midi-seqgen",
+   "src": "tools/live/osc.py",
+   "sha256": "93eced67c0cb5e2ce7dfffe5b3b64bff5ed1c6bec33cf2cc1572e1af9da9bd7e"
   },
   "snn/tools/live/winmm.py": {
    "repo": "midi-seqgen",

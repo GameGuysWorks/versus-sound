@@ -157,10 +157,10 @@ static unsigned d2_col(unsigned ww, unsigned ahead)
     return d2_spr[h < 4U ? D2_COL0 + h : D2_COL0].img;
 }
 
-/* 輪の行 y から rows 行を頁へ。off 語ずらして（外したときの乱れ） */
-static void d2_ring(unsigned y, unsigned rows, unsigned off)
+/* 輪の行 y から rows 行を頁へ */
+static void d2_ring(unsigned y, unsigned rows)
 {
-    unsigned s = (((unsigned)(d2_w >> 2)) + (d2_k >> 2) + off) & 63U, a = y * MW;
+    unsigned s = (((unsigned)(d2_w >> 2)) + (d2_k >> 2)) & 63U, a = y * MW;
     g_copy_rect(sc_pg + a, BG + a + s, 64U - s, rows);
     if (s)
         g_copy_rect(sc_pg + a + 64U - s, BG + a, s, rows);
@@ -594,7 +594,7 @@ static void d2_early(void)
 {
     d2_pn = 0;
     d2_scroll();
-    d2_ring(0, BOT, 0);
+    d2_ring(0, BOT);
 }
 
 HOT static void d2_begin(void)
@@ -765,12 +765,6 @@ HOT static int d2_unit(void)
     switch (sc_u) {
     case 0:
         d2_patches();
-        for (unsigned k = 0; k < 2; k++)                /* 外した人の行は横にずれて乱れる */
-            if (d2_m[k].hurt && (uint16_t)(sc_fr - d2_m[k].f_hurt) < 16U)
-                for (unsigned i = 0; i < 3; i++) {
-                    unsigned r = rnd16();
-                    d2_ring((unsigned)(d2_m[k].y >> 4) - 18U + (r & 31U), 3U + ((r >> 5) & 3U), 60U + ((r >> 8) & 7U));
-                }
         sc_u++;
         break;
     case 1: {
@@ -845,9 +839,6 @@ static void d2_table(uint16_t *top)
     for (unsigned i = 0; i < 16; i++)
         top[i] = d2_tab.top[i];
     sc_seat_top(top);
-    for (unsigned k = 0; k < 2; k++)
-        if (d2_m[k].hurt && (uint16_t)((uint16_t)bios_frame - d2_m[k].f_hurt) < 12U && (bios_frame & 2U))
-            top[9 + 4 * k] = (uint16_t)(rnd16() & 0xFFFU);
     uint16_t *d = sc_tab(&d2_tab);
     if (!d)
         return;

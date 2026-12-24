@@ -398,7 +398,7 @@ def r_background():
     return p.im
 
 
-def r_tab(glitch):
+def r_tab():
     t = Tab()
     top = {1: (120, 120, 140), 2: (60, 58, 76), 3: (120, 116, 140), 4: (30, 28, 40), 5: (255, 255, 255), 7: (255, 196, 70),
            15: (255, 255, 255)}
@@ -421,15 +421,9 @@ def r_tab(glitch):
         t.set(y, 3, mix((85, 153, 51), (204, 221, 204), w))
         if y == R_WALL:
             t.set(y, 4, (34, 34, 51))
-        if glitch:                                          # 外した席の行：3 色を乱す（番号も色も機械が書く）
-            for k in range(3):
-                t.set(y, 8 + k, 0, "gl%d" % k)
         y += 6
     y0 = R_PANEL - 1
     t.set(y0, 3, (90, 88, 104))
-    if glitch:
-        for k in range(3):
-            t.set(y0, 8 + k, 0, "gl%d" % k)
     for y in range(R_PANEL + 1, H, 7):
         v = (y - R_PANEL) / (H - R_PANEL)
         t.set(y, 0, mix((40, 38, 50), (20, 18, 28), v))
@@ -493,8 +487,7 @@ def rally(o, info):
     bg = r_background()
     b.add("WIN", bg.crop((0, 22, 32, 46)), 0, 0, 1, solid=True)
     info["rally"] = o.bank(P, b, bg)
-    for n, gl in (("r1_tab", False), ("r1_tabg", True)):
-        info["rally"] += o.tab(n, r_tab(gl))
+    info["rally"] += o.tab("r1_tab", r_tab())
     ys = [y for y in range(R_WALL, R_PANEL, 6)]
     o.arr("uint16_t", "r1_pool", [rgb12(r_pool(y, ph)) for ph in range(R_NPH) for y in ys], f"[{R_NPH}][{len(ys)}]")
     ya, yb = R_CAM.p(0, 0, 4 * R_DZ)[1], R_CAM.p(0, 0, 0)[1]

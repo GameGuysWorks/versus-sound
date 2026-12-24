@@ -11,7 +11,7 @@
  *  - 描く列は Staging RAM の 2 つの区切り（$8000・$B000）に書き、ACRTC のコマンドの DMA（Data Fabric のチャネル 1）で流す。
  *    68000 は ACRTC を待たない（音の刻みが先。1 回の仕事は約 1 ms まで）。チャネル 1 は synth.c が源の写し直しにも使うので、
  *    そちらが使っている間は流さない。
- *  - 拍の線・影・外した列の裏返しは、番号の OR と EOR だけで描く（番号の決め方は scene_roll.py）。
+ *  - 拍の線と影は、番号の OR だけで描く（番号の決め方は scene_roll.py）。
  *  - 映像のクロックが止まって VRAM が崩れても戻るよう、地の写しと描く物を ROM から少しずつ運び直し、止まっていたときは
  *    初めから運び直す。
  */
@@ -815,11 +815,6 @@ static int unit(void)
         return 1;
     case 2:
         lines();
-        if (s_mon_on && s_mon_age < 16U && !(s_mon_age & 4U)) {        /* 外した列が裏返る */
-            int x = key_x(s_mon_col);
-            color(3);
-            rect(ACRTC_OPM_EOR, x, R5_Y0, x + 8, R5_Y1 - 1);
-        }
         return 1;
     case 3:
         if (s_on && rods_at(3))

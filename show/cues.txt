@@ -510,9 +510,11 @@ end
 # どれかが 3 段）、pat 型（どれかの席でそのベンドの型が動いている）、one（いつも 1）。値は 下 + (上 − 下) × 特徴 で、同じ
 # 名前の行は足す。
 #
-# 画面の後処理（compmap 名前 特徴 [番号|型] 下 上。手順 comp on|off [秒]）：DOOM の画にコンポジットの映像信号らしい崩れ
-# （shaders/fc85comp.fp。CompositeSim の見た目の近似）。noise 雪、jitter 同期の揺れ、tear 行の裂け、roll 垂直の流れ（1 秒に
-# 何画面。止まると画面の頭に戻る）、hum ハムの帯、chroma 色のにじみ。崩れのベンドの型と一緒に崩れる
+# 画面のコンポジットの映像信号（compmap 名前 特徴 [番号|型] 下 上。手順 comp on|off [秒]）。客席に見せる画では、部屋（Godot）が
+# 画面の全部を回路の計算（CompositeSim）に通し、ここの値がその回路の値になる（trials/godot/demo/comp_sim.gd。DR-044）：
+# noise 線の雑音、jitter・tear 受像機の水平の発振のずれ（しなり、外れて流れ、自分で戻る）、roll 垂直の発振のずれ（1 秒に流れる
+# 画面の数）、hum 線のハム、chroma 色の位相。UZDoom だけのとき（部屋なし）は質感だけの近似（shaders/fc85comp.fp）で、
+# jitter・tear・roll は見えない。崩れのベンドの型と一緒に崩れる
 # comp base 掛かり [名前=値 …] はいつも薄く乗せておく分（場面 setup。dots は色の境目に並ぶ点と細かい模様の偽の色。DR-032）
 compmap noise kick 0 0.22
 compmap noise glitch 0 0.35

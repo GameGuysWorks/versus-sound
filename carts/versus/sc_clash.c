@@ -388,7 +388,6 @@ static void c4_events(void)
 
 static void c4_begin(void)
 {
-    static const uint8_t shake[6] = {3, 0, 3, 0, 2, 1};
     g_page(BG);
     sc_cy0 = 0;
     sc_cy1 = 192;
@@ -418,8 +417,6 @@ static void c4_begin(void)
     c4_h.txt = 0;
     c4_r0 = 999;
     c4_r1 = 0;
-    unsigned t = (uint16_t)(sc_fr - c4_jf);
-    sc_fine[sc_pi] = c4_jk == 3U && t < 12U ? shake[t >> 1] : 0U;       /* 当たった：画面が揺れる */
     g_page(sc_pg);
     sc_cy0 = HUDH;
     sc_cy1 = C4_STRIPY;
@@ -615,11 +612,6 @@ static void c4_table(uint16_t *top)
     for (unsigned i = 0; i < 16; i++)
         top[i] = c4_tab.top[i];
     sc_seat_top(top);
-    for (unsigned k = 0; k < 2; k++) {
-        t = (uint16_t)(fr - c4_m[k].f_hurt);
-        if (c4_m[k].hurt && t < 14U && (fr & 2U))       /* 当たった人の色が乱れる */
-            top[9U + 4U * k] = t < 6U ? 0xFFFU : (uint16_t)(rnd16() & 0xFFFU);
-    }
     uint16_t *d = sc_tab(&c4_tab);
     if (!d)
         return;

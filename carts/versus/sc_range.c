@@ -692,11 +692,6 @@ static void f6_table(uint16_t *top)
             d[f6_tab_seat[3 + i]] = b[i];
         }
     }
-    const struct f6man *m = &f6_m[D.call ^ 1U];
-    if (m->hurt && f6_i < 16U && (uint16_t)(fr - m->f_hurt) < 12U && (fr & 2U)) {   /* 当たった機械の色が乱れる */
-        d[f6_tab_seat[1]] = (uint16_t)(rnd16() & 0xFFFU);
-        tag[1] = 0xFF;
-    }
     unsigned t = (uint16_t)(fr - f6_wf), hot = !f6_low || t >= 10U ? 0U : t < 5U ? 2U : 1U;
     if (tag[0] != ph || tag[2] != hot) {        /* 流れる縞。低い音で光る */
         const uint16_t *s = f6_stripe[hot][ph];

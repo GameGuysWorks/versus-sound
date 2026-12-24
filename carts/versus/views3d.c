@@ -7,7 +7,7 @@
  *
  * 走る道：夜明け前の道を 2 台の機械が走る。前を走るのが呼ぶ席、後ろが返す席。呼ぶ席が打つと、その音の筋（打の
  * 種類 1〜4 が道の 4 つの筋）に結晶を落とす。結晶は道と一緒に 1 小節かけて後ろの機械に流れ着き、返す席が合わせて
- * 打つと割れて、道の色の波が奥へ走る。外すと後ろの機械の色が崩れる。前と後ろは掛け合いごとに入れ替わる。
+ * 打つと割れて、道の色の波が奥へ走る。外すと結晶は横を抜ける。前と後ろは掛け合いごとに入れ替わる。
  *
  * 描き方：
  *  - 空・山・街・道は頁を描くときに一度だけ描く（地）。流れて見えるのは縞の色だけで、HBlank の割込みで道の 4 色を
@@ -493,7 +493,7 @@ struct car {
     int8_t roll;                        /* 傾き（256 で 1 回り） */
     int16_t x, tx, sx;                  /* 横（q4）、行き先、入れ替えの膨らみ */
     int16_t z, z0, z1;
-    int16_t bx0, by0, bx1, by1;         /* 描いた外形（崩れの行） */
+    int16_t bx0, by0, bx1, by1;         /* 描いた外形 */
 };
 struct cry {
     uint8_t on;                         /* 0 なし、1 流れている、2 割れた・過ぎた */
@@ -516,8 +516,6 @@ static uint16_t s_exch = 0xFFFF;        /* 掛け合いの番号（小節÷2） 
 static uint8_t s_vd[SLOTS];             /* 見た判定 */
 static uint8_t s_tx;                    /* 字：0 なし、1 GOOD、2 LATE、3 MISS */
 static uint16_t s_tx_f0;
-static uint8_t s_gl;                    /* 崩れ */
-static uint16_t s_gl_f0;
 static uint8_t s_bt, s_bnum;            /* 拍の光、小節の中の拍 */
 
 static unsigned caller3(void)
@@ -565,7 +563,7 @@ COLD static void rd_fresh(void)
     for (unsigned i = 0; i < 4; i++)
         s_bu[i].on = 0;
     s_exch = 0xFFFF;
-    s_tx = s_gl = 0;
+    s_tx = 0;
     s_fr = (uint16_t)bios_frame;
     s_pok[0] = s_pok[1] = 0;
     s_hud[0].ok = s_hud[1].ok = 0;
@@ -656,8 +654,6 @@ static void rd_update(void)
                 } else if (v == J_MISS) {
                     s_tx = 3;
                     s_tx_f0 = fr;
-                    s_gl = 1;
-                    s_gl_f0 = fr;
                 }
             }
             if (c->on == 1) {
@@ -703,8 +699,6 @@ static void rd_update(void)
             s_bu[i].on = 0;
     if (s_tx && (uint16_t)(fr - s_tx_f0) >= 32U)
         s_tx = 0;
-    if (s_gl && (uint16_t)(fr - s_gl_f0) >= 16U)
-        s_gl = 0;
 }
 
 /* ---------------------------------------------------------------- 走る道：上の帯 */
@@ -1547,14 +1541,13 @@ static int rd_unit(void)
 /* ---------------------------------------------------------------- 走る道：色の表 */
 
 /* 表は頁を描き終えたときに、その頁を見せる間のぶんを組んでおき、毎フレームは写すだけ（毎フレーム組むと 68000 の
- * 4 分の 1 を食った）。崩れの乱した色だけ毎フレーム替える */
+ * 4 分の 1 を食った） */
 #define TC_MAX  490U
 enum { TC_ROAD = 1, TC_DUEL };          /* 表を組んだ型（2 つの型が同じ置き場を使う） */
 struct tcache {
-    uint8_t ok, ng, pkey;               /* ok：組んだ型。0 は空 */
+    uint8_t ok, pkey;                   /* ok：組んだ型。0 は空 */
     uint16_t first, nw, nirq;
     uint16_t pnw, pirq;                 /* 空と遠い道の頭（2 台の席が同じなら組み直さない） */
-    uint16_t g[24];                     /* 乱す色の語の位置 */
     uint16_t w[TC_MAX];
 };
 static struct tcache s_tc[2];
@@ -1597,7 +1590,6 @@ static void tb_build(unsigned slot)
 {
     struct tcache *t = &s_tc[slot];
     s_ct = t;
-    t->ng = 0;
     unsigned s0 = s_car[0].seat & 3U, s1 = s_car[1].seat & 3U;
     uint16_t *p;
     if (t->ok == TC_ROAD && t->pkey == (uint8_t)(s0 << 2 | s1)) {
@@ -1662,51 +1654,18 @@ static void tb_build(unsigned slot)
         ne++;
         last = y;
     }
-    /* 崩れ：外した機械の行を 6 行ごとに、3 行だけ色を乱す */
-    uint8_t gy[16];
-    unsigned ng = 0;
-    if (s_gl) {
-        const struct car *n = &s_car[s_lead ^ 1U];
-        int y = n->by0 < Y_STRP + 1 ? Y_STRP + 1 : n->by0;
-        for (; y + 3 <= n->by1 && y + 3 <= 191 && ng < 16U; y += 6) {
-            gy[ng++] = (uint8_t)y;
-            gy[ng++] = (uint8_t)(y + 3);
-        }
-    }
-    unsigned gb = grp(s_lead ^ 1U);
-    unsigned si = 0, gi = 0;
-    while (si < ne || gi < ng) {
-        int ys = si < ne ? ev[si].y : 999, yg = gi < ng ? gy[gi] : 999;
-        int y = ys < yg ? ys : yg;
-        unsigned nc = (ys == y ? 4U : 0U) + (yg == y ? 3U : 0U);
-        p = tc_at((unsigned)y, nc);
+    for (unsigned i = 0; i < ne; i++) {
+        const struct sev *e = &ev[i];
+        p = tc_at(e->y, 4);
         if (!p)
             return;
-        if (ys == y) {
-            const struct sev *e = &ev[si++];
-            uint16_t c[4];
-            const uint16_t *rd = s_rd[e->lvl][e->par];
-            c[0] = rd[0];
-            c[1] = e->wv ? s_wv[gnear][e->wv - 1U] : rd[1];
-            c[2] = rd[2];
-            c[3] = e->wv ? s_wm[e->wv - 1U] : rd[3];
-            put(p, 0, c, 4);
-            p += 8;
-        }
-        if (yg == y) {
-            uint16_t c[3];
-            if (gi & 1U) {
-                c[0] = s_vc[gnear][0];
-                c[1] = s_vc[gnear][1];
-                c[2] = s_vc[gnear][2];
-            } else {
-                c[0] = c[1] = c[2] = 0;
-                for (unsigned i = 0; i < 3 && t->ng < 24U; i++)
-                    t->g[t->ng++] = (uint16_t)((p - t->w) + 2U * i + 1U);
-            }
-            put(p, gb, c, 3);
-            gi++;
-        }
+        uint16_t c[4];
+        const uint16_t *rd = s_rd[e->lvl][e->par];
+        c[0] = rd[0];
+        c[1] = e->wv ? s_wv[gnear][e->wv - 1U] : rd[1];
+        c[2] = rd[2];
+        c[3] = e->wv ? s_wm[e->wv - 1U] : rd[3];
+        put(p, 0, c, 4);
     }
 }
 
@@ -1726,10 +1685,7 @@ static void rd_table(uint16_t *top)
     const struct tcache *t = &s_tc[slot];
     if (t->ok != TC_ROAD)
         tb_build(slot);
-    uint16_t *d = view_t_blk(t->first, t->w, t->nw, t->nirq);
-    if (d)
-        for (unsigned i = 0; i < t->ng; i++)
-            d[t->g[i]] = (uint16_t)(rnd() & 0xFFFU);
+    view_t_blk(t->first, t->w, t->nw, t->nirq);
 }
 
 /* ================================================================ 対決
@@ -3105,7 +3061,6 @@ static void du_tb_build(unsigned slot)
     t->pkey = key;
     t->nw = 0;
     t->nirq = 0;
-    t->ng = 0;
     uint16_t c[16] = {s_dsky[0][0], 0x213, s_dsmk[0], 0xFB5, 0xF21, 0xFFD, 0x101, 0xFC4};
     d_tones(s0, c + 8);
     d_tones(s1, c + 12);

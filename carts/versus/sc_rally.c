@@ -548,15 +548,10 @@ static int r1_unit(void)
 
 static void r1_table(uint16_t *top)
 {
-    int gl = -1;
-    for (unsigned k = 0; k < 2; k++)
-        if (s_m[k].hurt && (uint16_t)((uint16_t)bios_frame - s_m[k].f_hurt) < 18U)
-            gl = (int)k;
-    const struct sctab *t = gl >= 0 ? &r1_tabg : &r1_tab;
     for (unsigned i = 0; i < 16; i++)
-        top[i] = t->top[i];
+        top[i] = r1_tab.top[i];
     sc_seat_top(top);
-    uint16_t *d = sc_tab(t);
+    uint16_t *d = sc_tab(&r1_tab);
     if (!d)
         return;
     uint8_t *tag = sc_tag;
@@ -564,31 +559,17 @@ static void r1_table(uint16_t *top)
     if (lv > 3U)
         lv = 3;
     if (tag[0] != ph) {                 /* 池の揺れ */
-        const uint16_t *ip = gl >= 0 ? r1_tabg_pool : r1_tab_pool, *pc = r1_pool[ph];
+        const uint16_t *ip = r1_tab_pool, *pc = r1_pool[ph];
         tag[0] = (uint8_t)ph;
         for (unsigned i = 0; i < R1_NROW; i++)
             d[ip[i]] = pc[i];
     }
     if (tag[1] != lv) {                 /* 拍で光る升と灯 */
-        const uint16_t *ic = gl >= 0 ? r1_tabg_cell : r1_tab_cell, *cc = r1_cell[lv];
+        const uint16_t *ic = r1_tab_cell, *cc = r1_cell[lv];
         tag[1] = (uint8_t)lv;
         for (unsigned i = 0; i < R1_NROW; i++)
             d[ic[i]] = cc[i];
-        d[(gl >= 0 ? r1_tabg_lamp : r1_tab_lamp)[0]] = lv >= 2U ? 0xFB5 : 0x953;
-    }
-    if (gl >= 0) {                      /* 外した席の行の色を乱す */
-        const uint16_t *c = sc_seat[D.seat[gl] & 3U];
-        int y1 = r1_man[(unsigned)s_m[gl].tz >> 3][1], y0 = y1 - 42;
-        static const uint16_t *const g[3] = {r1_tabg_gl0, r1_tabg_gl1, r1_tabg_gl2};
-        for (unsigned j = 0; j <= R1_NROW; j++) {
-            int y = R1_ROW0 + 6 * (int)j;
-            int bad = j < R1_NROW && y + 5 >= y0 && y < y1 && (rnd16() & 1U);
-            for (unsigned k = 0; k < 3; k++) {
-                unsigned at = g[k][j];
-                d[at - 1U] = (uint16_t)((8U + 4U * (unsigned)gl + k) * 2U);
-                d[at] = bad ? (uint16_t)(rnd16() & 0xFFFU) : c[k];
-            }
-        }
+        d[r1_tab_lamp[0]] = lv >= 2U ? 0xFB5 : 0x953;
     }
 }
 

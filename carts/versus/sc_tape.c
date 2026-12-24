@@ -580,21 +580,10 @@ static int f7_unit(void)
 
 static void f7_table(uint16_t *top)
 {
-    unsigned fr = (uint16_t)bios_frame, r = D.call ^ 1U;
     for (unsigned i = 0; i < 16; i++)
         top[i] = f7_tab.top[i];
     sc_seat_top(top);
-    unsigned bad = f7_m[r].hurt && (uint16_t)(fr - f7_m[r].f_hurt) < 14U && (fr & 2U);
-    if (bad)                            /* 外した人の色が乱れる */
-        top[9U + 4U * r] = (uint16_t)(rnd16() & 0xFFFU);
-    uint16_t *d = sc_tab(&f7_tab);
-    if (!d || (!bad && sc_tag[0] == 0))
-        return;
-    sc_tag[0] = (uint8_t)bad;           /* テープの色も乱れる */
-    for (unsigned i = 0; i < 3; i++) {
-        unsigned at = f7_tab_tape[i];
-        d[at] = bad ? (uint16_t)(rnd16() & 0xF77U) : f7_tab.w[at];
-    }
+    sc_tab(&f7_tab);
 }
 
 const struct scene sc_tape = {f7_load, f7_spr, F7_NLOAD, 0, 0, f7_fresh, f7_early, f7_begin, f7_unit, f7_table, f7_note, f7_inval};

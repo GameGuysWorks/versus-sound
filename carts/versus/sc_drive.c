@@ -604,11 +604,6 @@ HOT static void d3_table(uint16_t *top)
             d[d3_tab_dseat[3 + i]] = f[i];
         }
     }
-    const struct d3man *m = &d3_m[D.call ^ 1U];
-    if (m->hurt && d3_i < 16U && (uint16_t)(fr - m->f_hurt) < 12U && (fr & 2U)) {   /* 外した機械の色が乱れる */
-        d[d3_tab_seat[1]] = (uint16_t)(rnd16() & 0xFFFU);
-        tag[1] = 0xFF;
-    }
     if (tag[0] != ph || d3_won || tag[2]) {     /* 縞と、返した所から道の先へ走る波 */
         const uint16_t *s = d3_stripe[ph];
         uint16_t *q = d + D3_SAT;
