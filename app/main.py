@@ -52,8 +52,8 @@ def render(a):
     e.stop()
 
 
-def watch(stage, quit_event):
-    """台本が保存されたら読み直す。"""
+def watch(stage, board, quit_event):
+    """台本と、今の卓の配置が保存されたら読み直す。"""
     def stamp():
         try:
             return os.stat(CUES).st_mtime_ns
@@ -61,6 +61,7 @@ def watch(stage, quit_event):
             return None
     last = stamp()
     while not quit_event.wait(0.5):
+        board.watch()
         now = stamp()
         if now and now != last:
             last = now
@@ -95,14 +96,15 @@ def main():
     e = Engine.start(audio=a.audio, margin=a.margin)
     s = Stage(e, CUES, a.source, auto=a.auto)
     quit_event = threading.Event()
-    d = desk.Desk(s) if desk.winmm else None
-    app = server.App(e, s, d)
+    board = desk.Board(s)
+    d = desk.Desk(s, board) if desk.winmm else None
+    app = server.App(e, s, board, d)
     try:
         srv = server.serve(app, a.port, a.lan)
     except OSError as x:
         e.stop()
         sys.exit(f"ポート {a.port} を開けない（もう 1 つ動いていないか。--port で変えられる）：{x}")
-    threading.Thread(target=watch, args=(s, quit_event), daemon=True).start()
+    threading.Thread(target=watch, args=(s, board, quit_event), daemon=True).start()
     url = f"http://127.0.0.1:{a.port}/"
     print(f"鳴らしている。画面：{url}   止めるのは Ctrl+C", flush=True)
     if a.lan:

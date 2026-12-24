@@ -1,8 +1,8 @@
 {
  "project": "sound",
  "base": {
-  "midi-seqgen": "9f751c725e5a578cb1a1ded0db50f7dacea7b582",
-  "ingame-emulation": "9cd30b9388192439261b04b8cb3439756d1dd9f6"
+  "ingame-emulation": "c94b241f854bc210027da683972b1b48ff925c06",
+  "midi-seqgen": "9f751c725e5a578cb1a1ded0db50f7dacea7b582"
  },
  "note": "写したファイルの元の版（ingame-emulation の tools/split.py が書く。手で直さない）",
  "files": {
@@ -381,6 +381,11 @@
    "src": "trials/uzdoom/desk-lcxl.json",
    "sha256": "ddf3b1e1852644806c24c14f06d63be0dd8721ff4dd1cf33e3f9a9526c6f04cd"
   },
+  "show/layouts/xl.json": {
+   "repo": "ingame-emulation",
+   "src": "trials/uzdoom/layouts/xl.json",
+   "sha256": "ed387ef28e73846d76854bede054566c65d45565b3d6fd272281ddbbae5fa58a"
+  },
   "snn/tools/live/live.py": {
    "repo": "midi-seqgen",
    "src": "tools/live/live.py",
@@ -435,6 +440,11 @@
    "repo": "midi-seqgen",
    "src": "tools/model/synth.py",
    "sha256": "3a62d7160c0b595d88763f34667ddd461f8385216f94124a58a9a41a77bcf430"
+  },
+  "tools/layout-cases.json": {
+   "repo": "ingame-emulation",
+   "src": "trials/uzdoom/layout-cases.json",
+   "sha256": "a729751fc9d1979732d6cb295d2372213ce725370595f86e37ad2d8b08afa876"
   }
  }
 }

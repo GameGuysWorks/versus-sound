@@ -1,4 +1,4 @@
-"""渡す前の確かめ：構文、JSON、台本、2 つの章の書き出し（鳴るか、遅れた音符がないか）。
+"""渡す前の確かめ：構文、JSON、台本、卓の配置、2 つの章の書き出し（鳴るか、遅れた音符がないか）。
 
     py tools/check.py            全部（約 20 秒）
     py tools/check.py --quick    書き出しなし（1 秒）
@@ -17,6 +17,40 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "app"))
 SKIP = {"build", "runtime", "takes", ".git", "__pycache__"}
 RENDERS = [("c1", "snn"), ("c4", "table")]
+
+
+def layouts(cues):
+    """卓の配置（show/layouts）の誤りと、例題（本体の舞台の計算と同じ答えになるか）"""
+    import layout
+    show = os.path.join(ROOT, "show")
+    _roles, names = layout.role_list(cues, os.path.join(show, "desk-lcxl.json"), os.path.join(show, "desk-names.json"))
+    bad, n = [], 0
+    for f in sorted(os.listdir(os.path.join(show, "layouts"))):
+        d = layout.load(os.path.join(show, "layouts", f))
+        n += 1
+        bad += [f"show/layouts/{f}：{x}" for x in layout.check(d, names)[0]]
+        if layout.dump(d) != open(os.path.join(show, "layouts", f), encoding="utf-8").read():
+            print(f"  注意：show/layouts/{f} は、画面で残すと書き方（空白や並び）が変わる")
+    with open(os.path.join(ROOT, "tools", "layout-cases.json"), encoding="utf-8") as fh:
+        c = json.load(fh)
+    p, now = layout.Player(c["layout"]), {}
+    for k, (msg, want) in enumerate(c["steps"], 1):
+        see = msg.startswith("see ")
+        st, n1, v = bytes.fromhex(msg.removeprefix("see "))
+        kind, v = {0xB0: "cc", 0x90: "note", 0x80: "note"}.get(st & 0xF0), 0 if st & 0xF0 == 0x80 else v
+        if see:
+            now[(kind, n1)] = v
+            continue
+        i = p.find(kind, n1, (st & 15) + 1)
+        r = None if i is None else p.out(i, v, now.get(p.rows[i]["do"], 0))
+        got = ""
+        if r:
+            now[r[:2]] = r[2]
+            got = bytes([0xBF if r[0] == "cc" else 0x9F if r[2] else 0x8F, r[1], r[2]]).hex(" ").upper()
+        if got != want:
+            bad.append(f"卓の配置の例題 {k}（{msg}）：{got or 'なし'}（正解 {want or 'なし'}）")
+    print(f"卓の配置 {n}、例題 {len(c['steps'])}")
+    return bad
 
 
 def main():
@@ -43,6 +77,7 @@ def main():
     c = cues.load(os.path.join(ROOT, "show", "cues.txt"))
     bad += [f"show/cues.txt {ln} 行：{m}" for ln, m in c.errors]
     print(f"台本：場面 {len(c.scenes)}、線 {len(c.wires)}、つまみの線 {len(c.dials)}、ベンドの型 {len(c.pats)}、誤り {len(c.errors)}")
+    bad += layouts(c)
     if "--quick" not in sys.argv:
         with tempfile.TemporaryDirectory() as tmp:
             ps = []

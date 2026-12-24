@@ -39,19 +39,20 @@ button[aria-pressed=true] { background: var(--amber); border-color: var(--amber)
 #chapters .arm { border-color: var(--amber); border-style: dashed; }
 
 main { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 16px; align-items: start; }
-#desk { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)) 92px; gap: 0 6px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 10px; }
+#desk { display: grid; grid-template-columns: var(--cols); gap: 0 6px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 10px; }
 .col { display: flex; flex-direction: column; align-items: stretch; gap: 8px; padding: 0 2px; min-width: 0; }
 .col h2 { margin: 0; height: 2.7em; font-size: 12px; line-height: 1.3; font-weight: 700; display: flex; align-items: end; border-bottom: 2px solid currentColor; padding-bottom: 4px; }
 .music h2 { color: var(--green); } .genre h2 { color: var(--amber); } .bend h2 { color: var(--red); } .side h2 { color: var(--yellow); }
 
 .knob, .fader { display: grid; justify-items: center; user-select: none; touch-action: none; cursor: ns-resize; border-radius: 4px; }
-.music { --c: var(--green); } .genre { --c: var(--amber); } .bend { --c: var(--red); }
+.music, .r-music { --c: var(--green); } .genre, .r-genre { --c: var(--amber); } .bend, .r-bend { --c: var(--red); } .side, .r-side { --c: var(--yellow); }
+.none { opacity: .4; }
 .knob svg { width: 46px; height: 46px; display: block; }
 .knob .tr { fill: none; stroke: var(--well); stroke-width: 5; }
 .knob .va { fill: none; stroke: var(--c, var(--dim)); stroke-width: 5; opacity: var(--o, 1); }
 .knob .ca { fill: #2c3135; } .knob .ne { stroke: var(--text); stroke-width: 2.5; stroke-linecap: round; }
 .nm { font-size: 12px; line-height: 1.25; text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.vl { font: 11px/1.3 var(--mono); color: var(--dim); white-space: nowrap; }
+.vl { font: 11px/1.3 var(--mono); color: var(--dim); white-space: nowrap; min-height: 1.3em; }
 .fader .rail { position: relative; width: 30px; height: 118px; margin: 7px 0 9px; background: linear-gradient(var(--well), var(--well)) center / 5px 100% no-repeat; }
 .fader .fill { position: absolute; left: 12.5px; width: 5px; bottom: 0; background: var(--c, var(--dim)); opacity: var(--o, 1); }
 .fader .cap { position: absolute; left: 1px; width: 28px; height: 13px; margin-bottom: -6.5px; background: #4b5257; border: 1px solid #6b7378; border-radius: 2px; }
@@ -60,7 +61,15 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 16px; al
 .pad kbd { position: absolute; right: 4px; bottom: 2px; font: 10px var(--mono); color: var(--dim); }
 .pad.l3 { background: color-mix(in srgb, var(--c) 30%, var(--panel)); }
 .pad.down { transform: translateY(1px); border-color: var(--text); }
-.learn .knob, .learn .fader, .learn .pad { outline: 1px dashed var(--amber); }
+
+.deskbar, .erow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; } .deskbar { margin-bottom: 8px; } .deskbar select { max-width: 22em; }
+.dev { margin-left: auto; } #dirty, #midiSt, .warn { color: var(--amber); } .warn { margin: 8px 0 0; } .warn:empty, #pickHint:empty, #roleTip:empty { display: none; }
+#editor { background: var(--panel); border: 1px solid var(--amber); border-radius: 6px; padding: 12px; margin-bottom: 8px; }
+#editor input[type=number] { width: 4.6em; padding: 3px 6px; background: var(--well); } #layTitle { width: 24em; max-width: 100%; background: var(--well); border: 1px solid var(--line); border-radius: 4px; padding: 5px 8px; }
+#editor .hint { margin: 8px 0; } #one { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 10px; } #freeBox { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 6px; }
+#free { margin: 4px 0 0; } #free .chip { padding: 3px 8px; font-size: 12px; font-family: inherit; } button:disabled { opacity: .45; cursor: default; } [hidden] { display: none !important; }
+.edit #desk [data-i] { cursor: grab; outline: 1px dashed var(--line); outline-offset: 1px; } .edit #desk h2 { cursor: text; }
+.edit #desk .sel { outline: 2px solid var(--amber); } .edit #desk .over { outline: 2px solid var(--text); background: #2c3135; } #desk h2 input { width: 100%; min-width: 0; font: inherit; color: var(--text); background: var(--well); border: 1px solid var(--line); }
 
 .screens { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 figure { margin: 0; } canvas { width: 100%; display: block; background: #000; image-rendering: pixelated; }

@@ -30,7 +30,40 @@
 <nav id="chapters" aria-label="章"></nav>
 
 <main>
-  <section id="desk" aria-label="卓"></section>
+  <div>
+    <div class="deskbar">
+      <label>配置 <select id="layout"></select></label>
+      <button id="editBtn" aria-pressed="false" title="つまみやボタンの役を入れ替える。別の MIDI コンの配置も作れる">配置を変える</button>
+      <span id="dirty" role="status"></span>
+      <label class="dev">MIDI コン <select id="midi"></select></label><span id="midiSt" role="status"></span>
+    </div>
+    <section id="editor" aria-label="配置を変える" hidden>
+      <div class="erow">
+        <label>題 <input id="layTitle" maxlength="60"></label>
+        <button id="save">残す</button><button id="saveAs">別の案として残す</button><button id="revert">直しを捨てる</button>
+        <button id="newLay">この MIDI コンの配置を作る</button><button id="add" aria-pressed="false">触って足す</button>
+      </div>
+      <p id="pickHint" class="hint"></p>
+      <div id="one">
+        <div class="erow"><b id="oneName"></b>
+          <label>役 <select id="role"></select></label>
+          <label id="rangeBox">効く幅 <input id="lo" type="number" min="0" max="127"> 〜 <input id="hi" type="number" min="0" max="127"></label>
+          <label id="togBox"><input id="toggle" type="checkbox"> 押すたびに入れ切り</label>
+        </div>
+        <p id="roleTip" class="hint"></p>
+        <div class="erow">
+          <label>種類 <select id="kind"><option value="knob">つまみ</option><option value="fader">フェーダー</option><option value="pad">ボタン</option></select></label>
+          <label>場所 <input id="atC" type="number" min="1" max="64" aria-label="列"> 列 <input id="atR" type="number" min="1" max="64" aria-label="段"> 段</label>
+          <label id="relBox">回し方 <select id="rel"><option value="">端がある（ふつう）</option><option value="twos">端がない（1 と 127）</option><option value="64">端がない（65 と 63）</option><option value="sign">端がない（1 と 65）</option></select>
+            速さ <input id="speed" type="number" min="1" max="32"></label>
+          <button id="learnIn" aria-pressed="false">本物の口を覚えさせる</button><button id="del">この口を消す</button>
+        </div>
+      </div>
+      <div id="freeBox"><span class="hint">今の配置にない役（口を選んでから押すと、そこに置く）</span><div id="free" class="chips"></div></div>
+      <p id="layWarn" class="warn"></p>
+    </section>
+    <section id="desk" aria-label="卓"></section>
+  </div>
 
   <aside>
     <div class="screens">
@@ -52,7 +85,6 @@
     <button role="tab" data-tab="wires" aria-selected="true">線とつまみの線</button>
     <button role="tab" data-tab="pats" aria-selected="false">ベンドの型</button>
     <button role="tab" data-tab="parts" aria-selected="false">音色と試し弾き</button>
-    <button role="tab" data-tab="midi" aria-selected="false">MIDI コントローラ</button>
     <button role="tab" data-tab="info" aria-selected="false">様子</button>
   </div>
   <div id="tab-wires" role="tabpanel">
@@ -69,10 +101,6 @@
     <div class="play"><div id="piano" aria-label="鍵盤"></div><div id="drums"></div></div>
     <label for="partlog">変えた分を台本に書くなら（<code>bar 0</code> の後ろなどに）</label>
     <textarea id="partlog" readonly rows="3"></textarea>
-  </div>
-  <div id="tab-midi" role="tabpanel" hidden>
-    <p class="hint">なくても画面で全部できる。Launch Control XL（mk2、factory template 8）は選ぶだけ。ほかのコントローラは「覚えさせる」を押し、画面の口を押してから、本物のつまみやボタンを動かす。</p>
-    <label>装置 <select id="midi"></select></label> <button id="learn" aria-pressed="false">覚えさせる</button> <span id="learnSt"></span>
   </div>
   <div id="tab-info" role="tabpanel" hidden><dl id="stats"></dl><button id="reset">数え直す</button></div>
 </section>

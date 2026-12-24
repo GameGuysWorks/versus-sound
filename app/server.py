@@ -3,7 +3,8 @@
 既定では、この機械のブラウザからだけ開ける（127.0.0.1）。--lan を付けると、同じ LAN のほかの機械（タブレットなど）からも開ける。
 
 便り（JSON）は handle の表を見る。送るもの：
-  {"t":"def",…}    台本を読んだとき：章、線、つまみの線、ベンドの型、卓の口の名前
+  {"t":"def",…}    台本を読んだとき：章、線、つまみの線、ベンドの型、卓の役の名前
+  {"t":"lay",…}    卓の配置（どの口にどの役か）。選んだとき、直したとき
   {"t":"s",…}      50 ms ごと：時計、章、計り、LED、卓の値
   {"t":"log",…}    知らせ
   バイナリ         fc85 の画：1 byte の席の番号の後に、320×240 の R・G・B（圧縮は WebSocket の permessage-deflate）
@@ -22,6 +23,7 @@ import zlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import unquote, urlsplit
 
+import layout
 from engine import ROOT, cart_path
 from leds import Leds
 from stage import TARGETS
@@ -125,24 +127,24 @@ class Client:
 
 
 class App:
-    def __init__(self, engine, stage, midi=None, fps=25):
-        self.e, self.s, self.midi, self.fps = engine, stage, midi, fps
+    def __init__(self, engine, stage, board, midi=None, fps=25):
+        self.e, self.s, self.board, self.midi, self.fps = engine, stage, board, midi, fps
         self.leds = Leds(stage)
         self.clients, self.lock = set(), threading.Lock()
         self.rec = None                     # 録り：{path, t0, moves}
-        self.names = json.load(open(os.path.join(ROOT, "show", "desk-names.json"), encoding="utf-8"))
         self.vol = 1.0
-        self.def_gen, self.log_n = -1, 0
+        self.def_gen, self.lay_gen, self.log_n = -1, -1, 0
         self.quit = threading.Event()
 
     # ---- 受けた便り
     def handle(self, m):
         s, t = self.s, m.get("t")
         if t == "desk":
-            n, v = int(m["n"]) & 127, min(127, max(0, int(m["v"])))
-            if self.midi and self.midi.learning is not None:
-                return self.midi.want(m["k"], n)
-            s.desk("note" if m["k"] == "note" else "cc", n, v)
+            s.desk("note" if m["k"] == "note" else "cc", int(m["n"]) & 127, min(127, max(0, int(m["v"]))))
+        elif t == "in":                     # 画面の口（配置の何番目か）
+            self.board.play(int(m["i"]), min(127, max(0, int(m["v"]))))
+        elif t == "lay":
+            self.board.edit(m)
         elif t == "do":
             s.say("› " + str(m["s"])[:400])
             s.do(str(m["s"])[:2000])
@@ -180,8 +182,6 @@ class App:
             self.record(bool(m["on"]))
         elif t == "midi" and self.midi:
             self.midi.open(str(m["name"]))
-        elif t == "learn" and self.midi:
-            self.midi.learn(bool(m["on"]))
         elif t == "reset":
             self.e.stats_reset()
 
@@ -193,6 +193,7 @@ class App:
                 r = self.rec
                 s.on_desk = lambda k, n, v: r["moves"].append([round(self.e.time() - r["t0"], 3), k, n, v])
                 r["start"] = {"desk": [[k, n, v] for (k, n), v in s.desk_v.items()], "chapter": self._chapter(), "bpm": s.bpm(),
+                              "layout": self.board.name,
                               "source": s.src.kind}
                 self.e.rec_start()
                 return s.say("録り始めた")
@@ -213,13 +214,15 @@ class App:
     def definition(self):
         c = self.s.cues
         f = c.flows.get("vs2") or next((x for x in c.flows.values() if x.chapters), None)
-        return {"t": "def", "names": self.names,
+        show = os.path.join(ROOT, "show")
+        roles, _names = layout.role_list(c, os.path.join(show, "desk-lcxl.json"), os.path.join(show, "desk-names.json"))
+        return {"t": "def", "roles": roles,
                 "chapters": [{"n": x.name, "title": x.title, "bars": x.bars} for x in f.chapters] if f else [],
                 "wires": [{"n": w.name, "to": w.to, "c": w.cmds} for w in c.wires.values()],
                 "dials": [{"n": d.name, "to": d.to, "k": d.kind, "z": len(d.zones), "c": d.body or " ; ".join(d.zones) or " ".join(map(str, d.nums))}
                           for d in c.dials.values()],
                 "pats": [{"n": p.name, "len": p.len} for p in c.pats.values()],
-                "ctl": {("note" if k == "note" else "cc") + str(n): act for k, n, act in c.ctl},
+                "ctl": {f"{'note' if k == 'note' else 'cc'} {n}": act for k, n, act in c.ctl},
                 "songs": list(getattr(self.s.src, "songs", {})),
                 "errors": [[a, b] for a, b in c.errors], "source": self.s.src.kind,
                 "rom": cart_path().replace(ROOT + os.sep, "").replace(os.sep, "/")}
@@ -235,8 +238,8 @@ class App:
                  "chap": self._chapter(), "bar": round(s.chap_bar, 3) if s.flow else None,
                  "arm": s.flow.chapters[s.arm_to].name if s.flow and s.arm_to >= 0 else None,
                  "armBar": s.arm_bar, "auto": s.arm_auto,
-                 "led": [[k, n, c, lv] for (k, n), (c, lv) in led.items()],
-                 "desk": [[k, n, v] for (k, n), v in s.desk_v.items()],
+                 "led": {f"{k} {n}": [c, lv] for (k, n), (c, lv) in led.items()},
+                 "desk": {f"cc {n}": v for (k, n), v in s.desk_v.items() if k == "cc"},
                  "text": s.src.texts(), "target": TARGETS[s.target],
                  "main": [round(x, 4) for x in m["main"]], "seats": [[round(x, 3) for x in y] for y in m["seats"]],
                  "bands": [round(x, 2) for x in m["bands"]],
@@ -270,6 +273,10 @@ class App:
                 self.def_gen = self.s.cues_gen
                 d = self.definition()
                 self.all(lambda c: c.text(d))
+            if self.lay_gen != self.board.gen:
+                self.lay_gen = self.board.gen
+                d = self.board.state()
+                self.all(lambda c: c.text(d))
             st = self.state()
             if n % 12 == 0:
                 st["stats"] = self.e.stats()
@@ -288,6 +295,7 @@ class App:
 
     def hello(self, c):
         c.text(self.definition())
+        c.text(self.board.state())
         c.text({"t": "log", "l": [x for x in self.s.log if x[0] <= self.log_n][-60:]})
         for seat in (0, 1):
             _k, px = self.e.screen(seat)

@@ -1,34 +1,33 @@
-// 音の卓の画面。サーバ（app/server.py）と WebSocket でつなぎ、触った口をそのまま卓の便り（CC・ノート）として送る。
+// 音の卓の画面。サーバ（app/server.py）と WebSocket でつなぎ、触った口（配置の何番目か）と値を送る。口に置いた役は、サーバの配置（show/layouts/）が決める。
 'use strict';
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-let ws, def = null, st = null;
+let ws, def = null, st = null, lay = null;
 const send = (o) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); };
 const desk = (k, n, v) => send({ t: 'desk', k, n, v });
 
 // ---- 卓
-const COLS = [
-  { cc: [13, 29, 49], f: 77, b: [41, 73] }, { cc: [14, 30, 50], f: 78, b: [42, 74] }, { cc: [15, 31, 51], f: 79, b: [43, 75] },
-  { cc: [16, 32, 52], f: 80, b: [44, 76] }, { cc: [17, 33, 53], f: 81, b: [57, 89] }, { cc: [18, 34, 54], f: 82, b: [58, 90] },
-  { cc: [19, 35, 55], f: 83, b: [59, 91] }, { cc: [20, 36, 56], f: 84, b: [60, 92] }];
+// キーボードの鍵は、口でなく役に付く（配置を替えても同じ役）
 const KEYS = { KeyQ: 41, KeyW: 42, KeyE: 43, KeyR: 44, KeyT: 57, KeyY: 58, KeyU: 59, KeyI: 60, KeyA: 73, KeyS: 74, KeyD: 75, KeyF: 76, KeyG: 89, KeyH: 90,
   KeyJ: 91, KeyK: 92, Digit1: 105, Digit2: 106, Digit3: 107, Digit4: 108 };
 const ARROWS = { ArrowUp: 104, ArrowDown: 105, ArrowLeft: 106, ArrowRight: 107 };
 const keyName = {};
-for (const [c, n] of Object.entries(KEYS)) keyName['note' + n] = c.replace(/Key|Digit/, '');
-Object.assign(keyName, { cc104: '↑', cc105: '↓', cc106: '←', cc107: '→' });
+for (const [c, n] of Object.entries(KEYS)) keyName['note ' + n] = c.replace(/Key|Digit/, '');
+Object.assign(keyName, { 'cc 104': '↑', 'cc 105': '↓', 'cc 106': '←', 'cc 107': '→' });
 const COLOR = { green: 'var(--green)', amber: 'var(--amber)', red: 'var(--red)', yellow: 'var(--yellow)' };
-const ctl = {};                 // "cc13" → {set(v), light(色, 明るさ), text(文字)}
+let ctls = [];                  // 配置の順に、口 → {set(役の値), light(色, 明るさ), text(文字)}
+let byFn = {};                  // 役 → その役を置いた口
+let roles = {};                 // 役 → {name, tip, group, cls, btn}
 const held = new Map();         // 押したままの口 → 離す関数
 
-function slider(root, n, name, tip, draw, travel) {
+function slider(root, i, c, name, tip, draw, travel) {
   // 縦に引いて回す。Shift で細かく、ホイール・矢印の鍵・2 度押しで 0
+  const [lo, hi] = c.range || [0, 127];
   let v = 0, from = null, busy = 0;
   root.tabIndex = 0; root.setAttribute('role', 'slider'); root.setAttribute('aria-label', name); root.title = tip;
   root.setAttribute('aria-valuemin', 0); root.setAttribute('aria-valuemax', 127);
-  const put = (x) => { x = Math.max(0, Math.min(127, Math.round(x))); if (x !== v) { v = x; busy = performance.now(); draw(v); desk('cc', n, v); root.setAttribute('aria-valuenow', v); } };
+  const put = (x) => { x = Math.max(0, Math.min(127, Math.round(x))); if (x !== v) { v = x; busy = performance.now(); draw(v); send({ t: 'in', i, v }); root.setAttribute('aria-valuenow', v); } };
   root.addEventListener('pointerdown', (e) => {
-    if (document.body.classList.contains('learn')) return desk('cc', n, v);
     root.setPointerCapture(e.pointerId); from = { y: e.clientY, v }; root.focus({ preventScroll: true }); e.preventDefault();
   });
   root.addEventListener('pointermove', (e) => { if (from) { const k = e.shiftKey ? 5 : 1; put(from.v + (from.y - e.clientY) * 127 / (travel * k)); } });
@@ -40,29 +39,29 @@ function slider(root, n, name, tip, draw, travel) {
     if (d) { e.preventDefault(); e.stopPropagation(); put(v + d); }
   });
   draw(0);
-  return (x) => { if (!from && x !== v && performance.now() - busy > 250) { v = x; draw(v); root.setAttribute('aria-valuenow', v); } };
+  return (y) => { const x = Math.max(0, Math.min(127, Math.round((y - lo) / (hi - lo) * 127))); if (!from && x !== v && performance.now() - busy > 250) { v = x; draw(v); root.setAttribute('aria-valuenow', v); } };
 }
 
 function light(root) { return (c, lv) => { root.style.setProperty('--c', lv ? COLOR[c] : 'var(--off)'); root.style.setProperty('--o', [0.35, 0.55, 0.8, 1][lv]); }; }
 
 const NS = 'http://www.w3.org/2000/svg', R = 19, ARC = 2 * Math.PI * R * 0.75;
-function knob(n, [name, tip]) {
+function knob(i, c, name, tip) {
   const root = el('div', 'knob'), svg = document.createElementNS(NS, 'svg');
   svg.setAttribute('viewBox', '0 0 48 48');
   svg.innerHTML = `<circle class="tr" cx="24" cy="24" r="${R}" stroke-dasharray="${ARC} 999" transform="rotate(135 24 24)"/>
     <circle class="va" cx="24" cy="24" r="${R}" transform="rotate(135 24 24)"/><circle class="ca" cx="24" cy="24" r="13"/><line class="ne" x1="24" y1="21" x2="24" y2="12.5"/>`;
   const va = svg.querySelector('.va'), ne = svg.querySelector('.ne'), vl = el('span', 'vl');
   root.append(svg, el('span', 'nm', name), vl);
-  const set = slider(root, n, name, tip, (v) => { va.setAttribute('stroke-dasharray', `${ARC * v / 127} 999`); ne.setAttribute('transform', `rotate(${-135 + 270 * v / 127} 24 24)`); }, 150);
-  ctl['cc' + n] = { set, light: light(root), text: (s) => { if (vl.textContent !== s) vl.textContent = s; } };
+  const set = slider(root, i, c, name, tip, (v) => { va.setAttribute('stroke-dasharray', `${ARC * v / 127} 999`); ne.setAttribute('transform', `rotate(${-135 + 270 * v / 127} 24 24)`); }, 150);
+  ctls[i] = { set, light: light(root), text: (s) => { if (vl.textContent !== s) vl.textContent = s; } };
   return root;
 }
 
-function fader(n, [name, tip]) {
+function fader(i, c, name, tip) {
   const root = el('div', 'fader'), rail = el('div', 'rail'), fill = el('div', 'fill'), cap = el('div', 'cap'), vl = el('span', 'vl');
   rail.append(fill, cap); root.append(rail, el('span', 'nm', name), vl);
-  const set = slider(root, n, name, tip, (v) => { const p = v / 127 * 100 + '%'; fill.style.height = p; cap.style.bottom = p; }, 118);
-  ctl['cc' + n] = { set, light: light(root), text: (s) => { if (vl.textContent !== s) vl.textContent = s; } };
+  const set = slider(root, i, c, name, tip, (v) => { const p = v / 127 * 100 + '%'; fill.style.height = p; cap.style.bottom = p; }, 118);
+  ctls[i] = { set, light: light(root), text: (s) => { if (vl.textContent !== s) vl.textContent = s; } };
   return root;
 }
 
@@ -78,27 +77,139 @@ function hold(root, key, on, off) {
   return { down, up };
 }
 
-function pad(kind, n, [name, tip]) {
-  const root = el('button', 'pad', name), id = kind + n;
+function pad(i, c, name, tip) {
+  const root = el('button', 'pad', name);
   root.type = 'button'; root.title = tip;
-  if (keyName[id]) root.append(el('kbd', '', keyName[id]));
-  const h = hold(root, id, () => desk(kind, n, 127), () => desk(kind, n, 0));
+  if (keyName[c.do] && byFn[c.do][0] === i) root.append(el('kbd', '', keyName[c.do]));
+  const h = hold(root, 'pad' + i, () => send({ t: 'in', i, v: 127 }), () => send({ t: 'in', i, v: 0 }));
   const li = light(root);
-  ctl[id] = { ...h, set() {}, text() {}, light: (c, lv) => { li(c, lv); root.classList.toggle('l3', lv === 3); } };
+  ctls[i] = { ...h, set() {}, text() {}, light: (col, lv) => { li(col, lv); root.classList.toggle('l3', lv === 3); } };
   return root;
 }
 
+const nameOf = (c) => c.name || (roles[c.do] && roles[c.do].name) || c.do || '—';
 function buildDesk() {
-  const d = $('desk'), nm = def.names;
-  d.replaceChildren(); for (const k of Object.keys(ctl)) delete ctl[k];
-  COLS.forEach((c, i) => {
-    const col = el('div', 'col ' + nm.columns[i][1]);
-    col.append(el('h2', '', nm.columns[i][0]), ...c.cc.map((n) => knob(n, nm.cc[n])), fader(c.f, nm.cc[c.f]), ...c.b.map((n) => pad('note', n, nm.note[n])));
-    d.append(col);
+  releaseAll();
+  const d = $('desk'), cs = lay.d.controls, cols = new Map();
+  ctls = []; byFn = {};
+  cs.forEach((c, i) => {
+    if (c.do) (byFn[c.do] = byFn[c.do] || []).push(i);
+    if (!cols.has(c.at[0])) cols.set(c.at[0], []);
+    cols.get(c.at[0]).push(i);
   });
-  const side = el('div', 'col side');
-  side.append(el('h2', '', '崩す・直す'), ...[105, 106, 107, 108].map((n) => pad('note', n, nm.note[n])), ...[104, 105, 106, 107].map((n) => pad('cc', n, nm.cc[n])));
-  d.append(side);
+  const nums = [...cols.keys()].sort((a, b) => a - b), pads = (k) => cols.get(k).every((i) => cs[i].kind === 'pad'), mixed = nums.some((k) => !pads(k));
+  d.style.setProperty('--cols', nums.map((k) => mixed && pads(k) ? '92px' : 'minmax(0, 1fr)').join(' ') || '1fr');
+  d.replaceChildren(...nums.map((k) => {
+    const list = cols.get(k).sort((a, b) => cs[a].at[1] - cs[b].at[1]), cls = list.map((i) => roles[cs[i].do] && roles[cs[i].do].cls).filter(Boolean);
+    const top = [...new Set(cls)].sort((a, b) => cls.filter((x) => x === b).length - cls.filter((x) => x === a).length)[0] || '';
+    const col = el('div', `col ${top}${mixed && pads(k) ? ' side' : ''}`), h = el('h2', '', (lay.d.columns || [])[k - 1] || '');
+    h.dataset.col = k; col.append(h);
+    for (const i of list) {
+      const c = cs[i], r = roles[c.do], e = { knob, fader, pad }[c.kind](i, c, nameOf(c), r ? r.tip : c.do ? '' : '役が置いてない');
+      e.dataset.i = i; e.classList.toggle('none', !c.do);
+      if (r && r.cls && r.cls !== top) e.classList.add('r-' + r.cls);
+      col.append(e);
+    }
+    return col;
+  }));
+  if (!cs.length) d.append(el('p', 'hint', 'まだ口がない。本物のつまみやボタンを、並べたい順に 1 つずつ動かす。'));
+}
+
+// ---- 配置を変える
+const op = (o, m) => send({ t: 'lay', op: o, ...m });
+let editing = false, sel = -1, drag = null;
+function layout(m) {
+  const other = !lay || lay.name !== m.name;
+  lay = m;
+  if (other || sel >= m.d.controls.length) sel = -1;
+  if (m.adding && m.d.controls.length) sel = m.d.controls.length - 1;
+  buildDesk();
+  const q = $('layout');
+  q.replaceChildren(...m.files.map(([n, t]) => new Option(t, n)));
+  if (!m.name) q.append(new Option(m.d.title + '（まだ残していない）', ''));
+  q.value = m.name;
+  $('dirty').textContent = m.dirty ? '直しかけ（まだ残していない）' : '';
+  editor();
+}
+
+function editor() {
+  document.body.classList.toggle('edit', editing);
+  $('editor').hidden = !editing; $('editBtn').setAttribute('aria-pressed', editing);
+  if (!editing || !lay) return;
+  const cs = lay.d.controls, c = cs[sel];
+  $('desk').querySelectorAll('[data-i]').forEach((e) => e.classList.toggle('sel', +e.dataset.i === sel));
+  if (document.activeElement !== $('layTitle')) $('layTitle').value = lay.d.title || '';
+  $('save').textContent = lay.d.fixed ? '新しい案として残す' : '残す'; $('saveAs').hidden = !!lay.d.fixed || !lay.name; $('save').disabled = !lay.dirty && !lay.d.fixed;
+  $('add').setAttribute('aria-pressed', lay.adding); $('revert').disabled = !lay.dirty;
+  $('layWarn').textContent = lay.warn.join('　');
+  const p = $('one'); p.hidden = !c;
+  $('pickHint').textContent = lay.adding ? '本物のつまみやボタンを 1 つずつ動かすと、その順に並ぶ。終わったら「触って足す」をもう一度押す。'
+    : c ? '' : '口を押して選ぶ。別の口まで引っ張ると、2 つの役が入れ替わる。';
+  if (c) {
+    $('oneName').textContent = `${c.at[0]} 列目の ${c.at[1]} 段目（${c.in || '口がない'}）`;
+    const groups = new Map([['', [new Option('（なし）', '')]]]);
+    for (const [fn, r] of Object.entries(roles)) { if (!groups.has(r.group)) groups.set(r.group, []); groups.get(r.group).push(new Option(r.name + (byFn[fn] ? '' : '　＊'), fn)); }
+    $('role').replaceChildren(...[...groups].map(([g, os]) => { if (!g) return os[0]; const o = el('optgroup'); o.label = g; o.append(...os); return o; }));
+    $('role').value = c.do || ''; $('roleTip').textContent = roles[c.do] ? roles[c.do].tip : '';
+    $('kind').value = c.kind; $('atC').value = c.at[0]; $('atR').value = c.at[1];
+    const button = c.kind === 'pad' || (c.do || '').startsWith('note');
+    $('rangeBox').hidden = button; $('relBox').hidden = button; $('togBox').hidden = !button;
+    $('lo').value = (c.range || [0, 127])[0]; $('hi').value = (c.range || [0, 127])[1]; $('toggle').checked = !!c.toggle; $('rel').value = c.rel || ''; $('speed').value = c.speed || 2;
+    $('speed').disabled = !c.rel;
+    $('learnIn').setAttribute('aria-pressed', lay.learn === sel); $('learnIn').textContent = lay.learn === sel ? '本物の口を動かす…' : '本物の口を覚えさせる';
+  }
+  const free = Object.entries(roles).filter(([fn, r]) => !byFn[fn] && r.group !== 'ほか');
+  $('free').replaceChildren(...free.map(([fn, r]) => { const b = el('button', 'chip', r.name + ' '); b.append(el('small', '', r.group)); b.title = r.tip; b.onclick = () => { if (sel >= 0) op('set', { i: sel, v: { do: fn } }); }; return b; }));
+  $('freeBox').hidden = !free.length;
+}
+const setOne = (v) => op('set', { i: sel, v });
+$('editBtn').onclick = () => { editing = !editing; if (!editing && lay.adding) op('add', { on: false }); editor(); };
+$('layout').onchange = (e) => { if (lay.dirty && !confirmLeave()) { e.target.value = lay.name; return; } op('use', { name: e.target.value }); e.target.blur(); };
+let leaveAt = 0;                // 直しかけのまま別の配置へ：1 度目は知らせるだけ、5 秒の間にもう 1 度選べば移る
+function confirmLeave() {
+  const ok = performance.now() - leaveAt < 5000; leaveAt = performance.now();
+  if (!ok) $('dirty').textContent = '直しかけ。残さずに移るなら、もう一度選ぶ';
+  return ok;
+}
+$('layTitle').onchange = (e) => op('title', { text: e.target.value });
+$('save').onclick = () => op('save'); $('saveAs').onclick = () => op('save', { copy: true }); $('revert').onclick = () => op('revert');
+$('add').onclick = () => op('add', { on: !lay.adding });
+$('newLay').onclick = () => { if (!lay.dirty || confirmLeave()) op('new', { device: (st && st.midi && st.midi.name) || '' }); };
+$('role').onchange = (e) => setOne({ do: e.target.value }); $('kind').onchange = (e) => setOne({ kind: e.target.value });
+for (const k of ['atC', 'atR']) $(k).onchange = () => setOne({ at: [+$('atC').value, +$('atR').value] });
+for (const k of ['lo', 'hi']) $(k).onchange = () => { const r = [+$('lo').value, +$('hi').value]; setOne({ range: r[0] === 0 && r[1] === 127 ? null : r }); };
+$('toggle').onchange = (e) => setOne({ toggle: e.target.checked }); $('rel').onchange = (e) => setOne({ rel: e.target.value, speed: e.target.value ? +$('speed').value : null });
+$('speed').onchange = (e) => setOne({ speed: +e.target.value });
+$('learnIn').onclick = () => op('learn', { i: sel, on: lay.learn !== sel }); $('del').onclick = () => { op('del', { i: sel }); sel = -1; };
+// 直す間は、卓の口は鳴らさずに、選ぶ・入れ替える
+const cellAt = (e) => { const x = document.elementFromPoint(e.clientX, e.clientY), y = x && x.closest('#desk [data-i]'); return y ? +y.dataset.i : -1; };
+const mark = (i) => $('desk').querySelectorAll('[data-i]').forEach((x) => x.classList.toggle('over', +x.dataset.i === i));
+$('desk').addEventListener('pointerdown', (e) => {
+  if (!editing) return;
+  const h = e.target.closest('h2');
+  if (h) { e.stopPropagation(); return heading(h); }
+  e.preventDefault(); e.stopPropagation(); drag = cellAt(e);
+  if (drag >= 0) { $('desk').setPointerCapture(e.pointerId); sel = drag; editor(); }
+}, true);
+$('desk').addEventListener('pointermove', (e) => { if (editing && drag >= 0 && drag !== null) { const k = cellAt(e); mark(k !== drag ? k : -1); } }, true);
+$('desk').addEventListener('pointerup', (e) => {
+  if (!editing || drag === null) return;
+  const k = cellAt(e), a = drag; drag = null; mark(-1);
+  if (a >= 0 && k >= 0 && k !== a) { sel = k; op('swap', { a, b: k }); }
+}, true);
+$('desk').addEventListener('pointercancel', () => { drag = null; mark(-1); }, true);
+$('desk').addEventListener('keydown', (e) => {
+  if (!editing || e.target.matches('input')) return;
+  const c = e.target.closest('[data-i]'); if (c && (e.key === 'Enter' || e.key === ' ')) { sel = +c.dataset.i; editor(); $('role').focus(); }
+  if (c && e.key !== 'Tab') { e.preventDefault(); e.stopPropagation(); }
+}, true);
+for (const x of ['wheel', 'dblclick']) $('desk').addEventListener(x, (e) => { if (editing) e.stopPropagation(); }, true);
+function heading(h) {           // 列の見出しを直す
+  if (h.querySelector('input')) return;
+  const i = el('input'); i.value = h.textContent; i.setAttribute('aria-label', '列の見出し'); h.replaceChildren(i); setTimeout(() => i.focus(), 0);
+  let done = false;
+  const end = () => { if (!done) { done = true; op('head', { col: +h.dataset.col, text: i.value }); } };
+  i.onblur = end; i.onkeydown = (e) => { if (e.key === 'Enter') end(); };
 }
 
 // ---- 台本を読んだとき
@@ -189,11 +300,14 @@ function buildParts() {
 const set = (e, k, v) => { if (e[k] !== v) e[k] = v; };
 function state(s) {
   st = s;
-  for (const [k, n, c, lv] of s.led) { const x = ctl[k + n]; if (x) x.light(c, lv); }
-  for (const [k, n, v] of s.desk) if (k === 'cc' && ctl['cc' + n]) ctl['cc' + n].set(v);
-  for (const [k, act] of Object.entries(def.ctl)) if (ctl[k] && act.startsWith('dial ')) ctl[k].text(dialText(act.slice(5).trim()));
-  for (const [n, t] of Object.entries(s.text)) if (ctl['cc' + n]) ctl['cc' + n].text(t);
-  if (ctl.cc105) set($('desk').querySelector('.side').children[6], 'title', '曲げる相手：' + s.target);
+  for (const [fn, is] of Object.entries(byFn)) for (const i of is) {
+    const x = ctls[i], led = s.led[fn], act = def.ctl[fn];
+    if (led) x.light(led[0], led[1]);
+    if (s.desk[fn] != null) x.set(s.desk[fn]);
+    if (act && act.startsWith('dial ')) x.text(dialText(act.slice(5).trim()));
+    else if (fn.startsWith('cc ') && s.text[fn.slice(3)] != null) x.text(s.text[fn.slice(3)]);
+  }
+  for (const i of byFn['cc 105'] || []) set($('desk').querySelector(`[data-i="${i}"]`), 'title', '曲げる相手：' + s.target);
 
   const run = s.bpm > 0, beat = Math.floor(Math.max(s.tick, 0) / 24);
   const bar = s.bar != null ? Math.floor(Math.max(s.bar, 0)) + 1 : Math.floor(beat / 4) + 1;
@@ -231,9 +345,7 @@ function midi(m) {
   const q = $('midi'), key = m.list.join('|');
   if (q.dataset.key !== key) { q.dataset.key = key; q.replaceChildren(new Option('使わない', ''), ...m.list.map((n) => new Option(n, n))); }
   if (document.activeElement !== q) q.value = m.name;
-  const on = m.learn != null;
-  $('learn').setAttribute('aria-pressed', on); document.body.classList.toggle('learn', on);
-  set($('learnSt'), 'textContent', m.error ? 'この装置を開けない（ほかのアプリが使っているかもしれない）' : !on ? '' : m.learn.length ? '本物のつまみかボタンを動かす' : '画面の口を押す');
+  set($('midiSt'), 'textContent', m.error ? 'この MIDI コンを開けない（ほかのアプリが使っているかもしれない）' : '');
 }
 
 function stats(s) {
@@ -265,7 +377,7 @@ function connect() {
   ws.onmessage = (e) => {
     if (typeof e.data !== 'string') return screen(new Uint8Array(e.data));
     const m = JSON.parse(e.data);
-    if (m.t === 'def') { const first = !def; def = m; if (first) { buildDesk(); buildParts(); } buildLists(); buildChapters(); $('source').value = m.source; } else if (m.t === 's') { if (def) state(m); } else if (m.t === 'log') log(m.l);
+    if (m.t === 'def') { const first = !def; def = m; roles = Object.fromEntries(m.roles.map((r) => [r.fn, r])); if (first) buildParts(); buildLists(); buildChapters(); $('source').value = m.source; if (lay) layout(lay); } else if (m.t === 'lay') layout(m); else if (m.t === 's') { if (def && lay) state(m); } else if (m.t === 'log') log(m.l);
   };
   ws.onclose = () => { $('conn').textContent = '音のプログラムとつながっていない。start.bat の窓を確かめる（つながり次第、元に戻る）'; releaseAll(); setTimeout(connect, 1000); };
 }
@@ -281,7 +393,6 @@ $('mute').onclick = () => send({ t: 'mute', on: !(st && st.mute) });
 $('vol').oninput = (e) => send({ t: 'vol', v: e.target.value / 100 });
 $('rec').onclick = () => send({ t: 'rec', on: !(st && st.rec != null) });
 $('midi').onchange = (e) => { send({ t: 'midi', name: e.target.value }); e.target.blur(); };
-$('learn').onclick = () => send({ t: 'learn', on: !(st && st.midi && st.midi.learn) });
 $('reset').onclick = () => send({ t: 'reset' });
 $('cmd').onsubmit = (e) => { e.preventDefault(); const v = $('line').value.trim(); if (v) { send({ t: 'do', s: v }); const o = el('option'); o.value = v; $('hist').prepend(o); $('line').value = ''; } };
 document.querySelectorAll('[role=tab]').forEach((b) => { b.onclick = () => {
@@ -289,12 +400,18 @@ document.querySelectorAll('[role=tab]').forEach((b) => { b.onclick = () => {
 }; });
 
 const typing = (t) => t.matches && t.matches('input, textarea, select');
-const keyCtl = (e) => (KEYS[e.code] ? 'note' + KEYS[e.code] : ARROWS[e.key] ? 'cc' + ARROWS[e.key] : null);
+const keyFn = (e) => (KEYS[e.code] ? 'note ' + KEYS[e.code] : ARROWS[e.key] ? 'cc ' + ARROWS[e.key] : null);
+const keyHeld = {};             // 鍵 → 離す関数
 document.addEventListener('keydown', (e) => {
-  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || typing(e.target)) return;
-  const k = keyCtl(e); if (k && ctl[k]) { e.preventDefault(); ctl[k].down(); }
+  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || editing || typing(e.target)) return;
+  const fn = keyFn(e); if (!fn || !lay || held.has('key ' + fn)) return;
+  e.preventDefault();
+  const i = (byFn[fn] || []).find((x) => ctls[x].down), [k, n] = fn.split(' ');      // 役の口が画面にあれば、その口を押す
+  if (i != null) { ctls[i].down(); keyHeld[e.code] = ctls[i].up; return; }
+  const up = () => { if (held.delete('key ' + fn)) desk(k, +n, 0); };
+  held.set('key ' + fn, up); desk(k, +n, 127); keyHeld[e.code] = up;
 });
-document.addEventListener('keyup', (e) => { const k = keyCtl(e); if (k && ctl[k] && ctl[k].up) ctl[k].up(); });
+document.addEventListener('keyup', (e) => { const up = keyHeld[e.code]; if (up) { delete keyHeld[e.code]; up(); } });
 function releaseAll() { for (const up of [...held.values()]) up(); }
 window.addEventListener('blur', releaseAll);
 document.addEventListener('visibilitychange', () => { if (document.hidden) releaseAll(); });
