@@ -6,11 +6,11 @@ VJ の卓など）は読み飛ばす。2 台だけの形なので、頭に duo �
 import re
 
 # 画だけの手順（音のプロジェクトでは何もしない）
-VISUAL = set("""cam cut bank vj cycle walk stop place face control console fov switch save load host sound room
+VISUAL = set("""mix cam cut bank vj cycle walk stop place face control console fov switch save load host sound room
 tint blackout pulse hit big viz osc comp audioin light flicker react glow door fade logo letterbox overlay say white
 vjface vjview""".split())
 # 外側の、画だけの行
-VISUAL_TOP = set("""shot path bank vjchan vjlight vjturn face vj group onload ledname oscmap compmap switch""".split())
+VISUAL_TOP = set("""shot path bank cambeat vjchan vjlight vjturn face vj group onload ledname oscmap compmap switch""".split())
 # 音と fc85 への手順：仮想機の時刻で 1 拍前に置く（画の手順は、聞こえている所が頭に来たときに行う）
 PRE = set("""seq midi seat seats pat glitch fix restore ring view cart act bend audioin power choose lane snn handover
 prog""".split())

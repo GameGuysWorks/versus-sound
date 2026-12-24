@@ -179,13 +179,16 @@ dial glyph pic prio=40 pick ; char A10=1 ; char A12=1 ; char A13=1,A12=1 ; char 
 # する（ボタンは押すと 127、離すと 0。つまみは絶対値だが細かいので、相対に読んで 3 倍に進める）。チャンネルは 14 に置き直す。
 #   8 つのボタンは面で役が替わる（今の面は LED の色と卓の画面に出る）：
 #     tap   基板を叩く（始めの面。押している間）：赤紫 青緑 色を飛ばす 絵をほどく カナ 漢字 横に割る 縦に流す
-#     cam   カメラ（Function の Solo/Arm か Mute/Select で行き来。拍の頭で切る。今の枠をもう一度押すと手を離す）：
-#           引き 二人 A の側 B の側 A の画面 B の画面 大きな画面 章の見せ物
-#     scene 場面（Shift を押している間。次の小節の頭で替わり、16 小節か次の章まで持つ）：
+#     cam   画を選ぶ（Function の Solo/Arm で行き来。押したらすぐ替わる）：
+#           引き 二人 A の側 B の側 fc85 の A の画面 B の画面 2 台の画面 章の見せ物
+#     scene fc85 の場面（Shift を押している間。次の小節の頭で替わる）：
 #           打ち合い 潜る 走る道 対決 荒れ地 録音の機械 柱・輪・波… 章のまま
-#   Page ∧ 白く光る   Page ∨ 黒く落とす（押している間）   Track ◀ ▶ fc85 の画を前・次（Shift と一緒なら大きな画面に映すもの）
-#   上のつまみ 寄る カメラの速さ 画面を重ねる 拍の光 暗く 画面の裂け 砂嵐 うなり
+#   手と自動（DR-050）：Mute/Select（Page ∨ も同じ）で行き来する。緑＝自動、橙＝手。画を選ぶか、つまみ 1 を回すと手になり、
+#           このボタンで自動に戻すまで、カメラも混ぜ具合も勝手に替わらない（章が変わっても）。場面を選んだときの場面も同じ
+#   Page ∧ 白く光る   Track ◀ ▶ fc85 の画を前・次（Shift と一緒なら混ぜる fc85 の画を A・B・2 台で）
+#   上のつまみ DOOM と fc85 の混ぜ具合 カメラの速さ 寄り（微調整） 拍の光 拍で混ぜる 画面の裂け 砂嵐 うなり
 #   下のつまみ 色を回す 横へずらす 絵を揺らす 字の線 叩く刻み 叩いた余韻 球の大きさ 球の歪み
+# 叩いている間と、離して 1 小節は、fc85 の画が前に出て、自動のカメラは待つ（曲げた画が必ず見える）。
 # Page・Track・Function・Shift の番号は Launch Control 3 の手引きに載っていないので、XL 3 の番号を仮に使う（Shift 63、Solo/Arm 65、
 # Mute/Select 66、Track ◀ 103・▶ 102、Page ∧ 106・∨ 107）。本物の卓で違ったら、押すと手もとの表示と卓に「割り当てのない CC 番号」と
 # 出るので、下の番号を直す。
@@ -218,22 +221,20 @@ vj btn 43 @scene do atbar vjview bars,ring,scope,grid,zoom,wire,echo,type,stripe
 vj btn 44 @scene do atbar vjview chapter
 vj btn 63 shift scene
 vj btn 65 do vjface next
-vj btn 66 do vjface next
+vj btn 66 hand
 vj btn 106 white
-vj btn 107 black
+vj btn 107 hand
 vj btn 103 @tap do vjview prev
 vj btn 102 @tap do vjview next
 vj btn 103 @cam do vjview prev
 vj btn 102 @cam do vjview next
-trio vj btn 103 @scene do turn big prev big auto | big 0 | big 1 | big 2 0 1 | big aux
-duo vj btn 103 @scene do turn big prev big auto | big 0 | big 1 | big 2 0 1
-trio vj btn 102 @scene do turn big next big auto | big 0 | big 1 | big 2 0 1 | big aux
-duo vj btn 102 @scene do turn big next big auto | big 0 | big 1 | big 2 0 1
-vj cc 13 fov 1 0.4 log
+vj btn 103 @scene do vj src prev
+vj btn 102 @scene do vj src next
+vj cc 13 mix 0 1
 vj cc 14 speed 1 4 log
-vj cc 15 overlay 0 1
+vj cc 15 fov 1 0.75 log
 vj cc 16 flash 0 1
-vj cc 17 dim 0 1
+vj cc 17 beatmix 0 1
 vj cc 18 tear 0 1
 vj cc 19 noise 0 1
 vj cc 20 hum 0 1
@@ -246,6 +247,7 @@ vj cc 26 dial taptail
 vj cc 27 vizsize 1 2.5 log
 vj cc 28 wobble 1 3
 vjlight hall stage
+cambeat 0.6
 
 # ---- 卓の LED（2026-12-20 [P]、割り当ては DR-030、光り方は DR-034。fc85_led.zs。書き方はその頭）。どちらの卓も同じ決まり：
 #   消えている＝押しても何も起きない   薄い＝待っている（使える）   明るい＝効いている・鳴っている   点滅＝今が押し時・次の頭待ち
@@ -309,8 +311,8 @@ led xl cc 107 red next
 
 # VJ の卓（Launch Control 3）：色は役、白は「今それ」。面ごとに色が変わるので、今の面は色で分かる：
 #   叩く面＝画に出る色の並び（染める・ほどく・字・同期）   カメラの面＝水色   場面の面（Shift）＝紫
-#   押している線・今の枠・今の場面は白。手で持っているカメラの枠は橙、次の拍・小節を待つ枠と場面は点滅
-#   つまみ：水色＝カメラ、紫・白＝重ねる・光・暗く、アンバー＝DOOM の画面の崩れ、赤＝基板、橙＝叩き方（刻みは、その速さで点滅）、青緑＝音の球
+#   押している線・今の枠・今の場面は白。手で持っている枠は橙、次の小節を待つ場面は点滅。手と自動のボタンは、緑＝自動、橙＝手
+#   つまみ：紫＝混ぜ具合（自動の間も今の値が出る）、水色＝カメラ、白＝光、アンバー＝DOOM の画面の崩れ、赤＝基板、橙＝叩き方（刻みは、その速さで点滅）、青緑＝音の球
 leddev vj lc3 14
 led vj btn 37 @tap magenta/white hold magenta
 led vj btn 38 @tap cyan/white hold cyan
@@ -336,11 +338,13 @@ led vj btn 41 @scene purple/white view range
 led vj btn 42 @scene purple/white view tape
 led vj btn 43 @scene purple/white press
 led vj btn 44 @scene purple/white viewchap
-led vj cc 13 sky value
+led vj btn 66 green/orange hand
+led vj btn 107 green/orange hand
+led vj cc 13 purple value
 led vj cc 14 sky value
-led vj cc 15 purple value
+led vj cc 15 sky value
 led vj cc 16 white value
-led vj cc 17 white value
+led vj cc 17 purple value
 led vj cc 18 amber value
 led vj cc 19 amber value
 led vj cc 20 amber value
@@ -352,11 +356,11 @@ led vj cc 25 orange gate tapgate
 led vj cc 26 orange value
 led vj cc 27 cyan value
 led vj cc 28 cyan value
-ledname vj 13 ZOOM
+ledname vj 13 DOOM - FC85
 ledname vj 14 CAM SPEED
-ledname vj 15 OVERLAY
+ledname vj 15 ZOOM
 ledname vj 16 BEAT FLASH
-ledname vj 17 DIM
+ledname vj 17 BEAT MIX
 ledname vj 18 TEAR
 ledname vj 19 NOISE
 ledname vj 20 HUM
@@ -543,58 +547,83 @@ oscmap /compositesim/hum_v low 0 60
 oscmap /compositesim/h_hold pat stutter 0 1.2
 oscmap /compositesim/hue pat drift 0 25
 
-# ---- ショット
+# ---- ショット。どれも止まらない（DR-050。ユーザー「完全固定のカメラはオーディオビジュアル的によくない」）：sweep は行って戻り続け、
+# arc 度 秒 は見る点のまわりを左右に振れ続ける。cambeat で、拍の頭に速く進む
+
+# 画面の枠：カメラでなく、fc85 の画だけ（モニタのアップ。DOOM のカメラと混ぜる。fc85_vj.zs）
+shot scr_a
+  layer a
+end
+
+shot scr_b
+  layer b
+end
+
+shot scr_ab
+  layer both
+end
+
+# どちらか（出すたびに A・B を入れ替える）
+shot scr
+  layer auto
+end
 
 # 広間の南から、丸い段と大きな画面をゆっくり寄る
 shot vs_wide
-  key 0 -440 110 fov=75
-  key 0 -300 96 t=24
+  key 0 -470 104 fov=75
+  key 0 -130 104 t=9
   look 0 300 110
-  sway 0.3
+  sweep
 end
 
 # 段のまわりを回る（4 台のとき）
 shot vs_orbit
-  orbit 0 128 56 280 84 6 start=270
+  orbit 0 128 56 280 84 13 start=270
+  sweep
 end
 
 # 南から、向き合う 2 人を横から（真ん中に背中合わせのモニタ）
 shot vs_face
-  key 0 -64 66 fov=62
-  look 0 128 56
-  sway 0.3
+  orbit 0 128 56 196 10 0 start=270
+  arc 46 15
+  fov 66
 end
 
 # 席 0・1 の人物の右の肩越しに、その席のモニタ
 shot vs_back0
-  key -150 76 74 fov=68
+  key -182 104 74 fov=68
+  key -112 58 74 t=5
   look -79 128 57
-  sway 0.4
+  sweep
 end
 
 shot vs_back1
-  key 150 180 74 fov=68
+  key 182 152 74 fov=68
+  key 112 198 74 t=5
   look 79 128 57
-  sway 0.4
+  sweep
 end
 
 # 席 0・1 の人物を斜め前から（崩す・直すの反応。fc85_versus.zs の FC85VsPlayer）
 shot vs_react0
-  key -40 66 64 fov=64
+  key -66 44 64 fov=64
+  key -26 90 64 t=4
   look -112 128 52
-  sway 0.3
+  sweep
 end
 
 shot vs_react1
-  key 40 190 64 fov=64
+  key 66 212 64 fov=64
+  key 26 166 64 t=4
   look 112 128 52
-  sway 0.3
+  sweep
 end
 
 # 席ごとのモニタだけ（fc85 の世界だけを見せる寄り）
 shot vs_screen0
   key -95.3 128 57 fov=60
   look -79.3 128 57
+  arc 16 7
 end
 
 # A のモニタの画面だけ（開演を待つ間と、起動の画面）。画面の幅 16 に、寄りの幅がほぼそろう
@@ -620,38 +649,42 @@ end
 shot vs_screen1
   key 95.3 128 57 fov=60
   look 79.3 128 57
+  arc 16 7
 end
 
 shot vs_screen2
   key 0 223.3 57 fov=60
   look 0 207.3 57
+  arc 16 7
 end
 
 shot vs_screen3
   key 0 32.7 57 fov=60
   look 0 48.7 57
+  arc 16 7
 end
 
 # 大きな画面の正面（大会の画面）
 shot vs_big
   key 0 350 162 fov=80
   look 0 640 162
+  arc 14 14
 end
 
 # 段の南から、2 人の向こうに大きな画面
 shot vs_stage
-  key 0 -150 92 fov=72
-  key 0 -110 92 t=20
-  look 0 640 120
-  sway 0.3
+  key -190 -170 92 fov=72
+  key 190 -170 92 t=9
+  look 0 420 110
+  sweep
 end
 
 # 段の前を東から西へ流す
 shot vs_dolly
-  key 300 -100 70 fov=75
-  key -300 -100 70 t=16
+  key 330 -110 70 fov=75
+  key -330 -110 70 t=11
   look 0 128 56
-  ease linear
+  sweep
 end
 
 # 演者の fc85 の画面の寄り（大きな画面の下の卓）
@@ -662,10 +695,10 @@ end
 
 # 段の北の縁から、演者の fc85 の卓と、その上の大きな画面
 shot vs_auxwide
-  key 60 360 70 fov=74
-  key -60 360 70 t=18
+  key 130 350 70 fov=74
+  key -130 350 70 t=7
   look 0 560 80
-  sway 0.3
+  sweep
 end
 
 # 演者の卓のモニタの右に 7 枚ばらして積んだ fc85 の盤（部品込みの 3D の形。art/fc85board.py、versus_map.py の
@@ -682,76 +715,87 @@ end
 # 音の球（viz。段の真ん中の上 z 210 に浮かぶポリゴンの球）を同じ高さから回って見る。DOOM の文法でカメラは水平にしか見ないので、
 # 球の高さを飛ぶ
 shot vs_viz
-  orbit 0 128 210 190 0 9 start=250
+  orbit 0 128 210 190 0 16 start=250
+  sweep
 end
 
 # 南の遠くから、段の上の球と、その向こうの大きな画面
 shot vs_vizwide
-  key 40 -380 170 fov=70
-  key -40 -330 170 t=20
+  key 260 -380 170 fov=70
+  key -260 -330 170 t=10
   look 0 300 170
-  sway 0.2
+  sweep
 end
 
 # ---- 飽きさせないためのショット（DR-031 [P]）：引きと肩越しばかりだったので、寄り・真上・見上げを足した
 
 # 広間の南西の隅から、段と大きな画面を斜めに（引き）
 shot vs_corner
-  key -420 -320 60 fov=60
-  key -360 -300 60 t=18
-  look 60 300 90
+  key -400 -340 64 fov=66
+  key 400 -340 64 t=15
+  look 0 220 80
+  sweep
 end
 
 # 段の縁の床すれすれから、2 人を見上げるように
 shot vs_low
-  key 40 -36 34 fov=78
-  key -40 -36 34 t=16
+  key 140 -40 34 fov=78
+  key -140 -40 34 t=7
   look 0 200 60
+  sweep
 end
 
 # 真上から（DOOM の見取り図のように）。下を見るので仰角を保つ
 shot vs_top
-  key 0 120 316 fov=80
-  look 0 124 0
+  orbit 0 128 0 46 316 24 start=270
+  fov 80
   keeppitch
+  sweep
 end
 
 # 席 0・1 の人物の兜の寄り（少しずつ寄る）
 shot vs_helm0
-  key -72 102 68 fov=54
-  key -80 106 68 t=8
+  key -68 110 68 fov=54
+  key -100 82 68 t=5
   look -112 128 66
+  sweep
 end
 
 shot vs_helm1
-  key 72 154 68 fov=54
-  key 80 150 68 t=8
+  key 68 146 68 fov=54
+  key 100 174 68 t=5
   look 112 128 66
+  sweep
 end
 
 # 段の手前を横へ流して、2 つの卓を続けて見る
 shot vs_slide
-  key -150 40 60 fov=66
-  key 150 40 60 t=8
+  key -160 40 60 fov=66
+  key 160 40 60 t=6
   look 0 128 57
+  sweep
 end
 
 # 大きな画面：いっぱいに、斜めから、真下から見上げて
 shot vs_bigclose
   key 0 455 162 fov=80
   look 0 640 162
+  arc 18 12
 end
 
 shot vs_bigside
-  key -220 470 120 fov=80
-  key -180 440 120 t=12
+  key -300 480 120 fov=80
+  key 120 420 120 t=10
   look 40 640 150
+  sweep
 end
 
 shot vs_biglow
-  key 0 470 20 fov=92
+  key -170 440 20 fov=92
+  key 170 440 20 t=9
   look 0 640 150
   keeppitch
+  sweep
 end
 
 # 大きな画面から、段の上を越えて広間の奥まで、まっすぐ引く（7 章の終わり）
@@ -770,20 +814,21 @@ shot vs_pull2
   look 0 640 150
 end
 
-# ---- カメラの組（DR-023 [P]）：VJ の卓のボタン 1〜8 の枠。章の bank 名前 小節 で選び、小節ごとに枠の順に自動で切り替える。
-# 枠の並びはどの組も同じ役（1 引き、2 二人、3 A の側、4 B の側、5 A の画面、6 B の画面、7 大きな画面、8 その章の見せ物）
-# 章の bank の後ろの 4,4,2,2 は切る長さの並び、shuffle は枠を混ぜて切る（続けて同じ役の枠にしない。DR-031）
-bank duo vs_corner vs_face vs_helm0 vs_helm1 vs_screen0 vs_screen1 vs_bigclose vs_low
-trio bank music vs_top vs_auxwide vs_back0 vs_back1 vs_screen0 vs_screen1 vs_biglow vs_board
-duo bank music vs_top vs_dolly vs_back0 vs_back1 vs_screen0 vs_screen1 vs_biglow vs_stage
-bank four vs_dolly vs_slide vs_back0 vs_back1 vs_screen0 vs_screen1 vs_bigclose vs_stage
-trio bank clash vs_corner vs_face vs_react0 vs_react1 vs_screen0 vs_screen1 vs_bigside vs_aux
-duo bank clash vs_corner vs_face vs_react0 vs_react1 vs_screen0 vs_screen1 vs_bigside vs_low
-bank clash2 vs_low vs_slide vs_helm0 vs_helm1 vs_screen0 vs_screen1 vs_bigclose vs_top
-bank duel vs_low vs_face vs_helm0 vs_helm1 vs_screen0 vs_screen1 vs_big vs_top
-bank duel2 vs_corner vs_slide vs_back0 vs_back1 vs_screen0 vs_screen1 vs_bigclose vs_biglow
-bank full vs_orbit vs_vizwide vs_react0 vs_react1 vs_screen0 vs_screen1 vs_bigclose vs_viz
-bank outro vs_wide vs_face vs_helm0 vs_helm1 vs_screen0 vs_screen1 vs_bigclose vs_vizwide
+# ---- カメラの組（DR-023・DR-050 [P]）：VJ の卓のボタン 1〜8 の枠。章の bank 名前 小節 で選び、小節ごとに自動で切り替える。
+# 枠の並びはどの組も同じ役（1 引き、2 二人、3 A の側、4 B の側、5 fc85 の A の画面、6 B の画面、7 2 台の画面、8 その章の見せ物）。
+# 5〜7 はカメラでなく画面の枠で、DOOM から fc85 の画だけへ混ざって替わる。1〜4・8 は、手順 mix の混ぜ具合で fc85 の画が重なる
+# 章の bank の後ろの 8,4,4 は切る長さの並び、shuffle は枠を混ぜて切る（続けて同じ役の枠にしない。DR-031）。短く切りすぎると、
+# 見せたい画がすぐ替わり、手で押したのか自動なのかもわからないので、2 小節より短くしない（DR-050）
+bank duo vs_corner vs_face vs_helm0 vs_helm1 scr_a scr_b scr_ab vs_low
+trio bank music vs_top vs_auxwide vs_back0 vs_back1 scr_a scr_b scr_ab vs_board
+duo bank music vs_top vs_dolly vs_back0 vs_back1 scr_a scr_b scr_ab vs_stage
+bank four vs_dolly vs_slide vs_back0 vs_back1 scr_a scr_b scr_ab vs_stage
+bank clash vs_corner vs_face vs_react0 vs_react1 scr_a scr_b scr_ab vs_low
+bank clash2 vs_low vs_slide vs_helm0 vs_helm1 scr_a scr_b scr_ab vs_top
+bank duel vs_low vs_face vs_helm0 vs_helm1 scr_a scr_b scr_ab vs_top
+bank duel2 vs_corner vs_slide vs_back0 vs_back1 scr_a scr_b scr_ab vs_biglow
+bank full vs_orbit vs_vizwide vs_react0 vs_react1 scr_a scr_b scr_ab vs_viz
+bank outro vs_wide vs_face vs_helm0 vs_helm1 scr_a scr_b scr_ab vs_vizwide
 
 # ---- 場面
 
@@ -854,6 +899,8 @@ scene standby 開演を待つ
   tint seat0 ffffff
   tint seat1 ffffff
   big 0
+  vj release
+  mix 0
   cut vs_boot
   wait 1
   fade in 1
@@ -1256,6 +1303,7 @@ end
 # 章の頭で句（8 小節）も数え直す（snn note 125）。間は音の担当の手が勝つ。
 flow vs2 2 台の対戦 20 分（仮）
   quant 8
+  # mix は DOOM のカメラと fc85 の画の混ぜ具合（DR-050）：0 で DOOM だけ、0.5 で両方がそのまま重なり、1 で fc85 だけ。区間ごとに変える
   # snn cc 22 が粒の区間（DR-046）：127 でリズムが 2 小節かけて退き、和音と粒が前に出る。76 なら 808 とリードは残る。0 で、次の小節の
   # 頭にリズムがそろって戻る（戻る前の拍は切れ端が刻む。半小節早く送って長くする）。81 は粒の量（少ない石の粒 〜 密な粒）
   # 1 章「二人」：暗い広間に 2 台の卓だけが灯る。2 人の兜の寄りで始め、8 小節目から広間が明るくなり、番の席の色（A 緑、B 赤）に
@@ -1308,6 +1356,8 @@ flow vs2 2 台の対戦 20 分（仮）
     bar 7.5 snn cc 22 0
     bar 0 big auto 2
     bar 0 view desk
+    bar 0 vj release
+    bar 0 mix 0
     bar 0 cut vs_open
     bar 0 bank duo 0
     bar 2 cut vs_helm0
@@ -1316,7 +1366,8 @@ flow vs2 2 台の対戦 20 分（仮）
     bar 8 light hall 110 t=6
     bar 8 light stage 120 t=6
     bar 8 cut vs_face
-    bar 8 bank duo 4,4,2,2,4 shuffle
+    bar 8 mix 0.4 16
+    bar 8 bank duo 8,4,4 shuffle
     bar 8 snn cc 29 102
     bar 12 view grid
     bar 20 clock 150 4
@@ -1326,14 +1377,17 @@ flow vs2 2 台の対戦 20 分（仮）
     bar 24 snn cc 29 20
     bar 24 seq cut half 1
     bar 24 view rally
-    bar 24 cut vs_bigclose
+    bar 24 cut scr_ab
+    bar 24 mix 0.5
     bar 24 light hall 176 t=2
     bar 24 pulse hall beat 0.2
     bar 40 view type
     bar 48 view zoom
+    bar 48 mix 0.35 8
     bar 48 snn morph 14=64 2
     bar 56 view grid
     bar 64 view rally
+    bar 64 mix 0.55 4
     every 8 from=15.75 choose c1 idle=2 lane kana 1 | lane cyan 1 | lane magenta 1 | lane unravel 1 | lane wash 1 | lane kanji 1
   # 2 章「下地」：150 BPM の Trap のまま、リードが厚くゆるやかになる。青緑の広間がゆっくり青、紫へ流れる。長い画（8 小節）で、盤・
   # 演者の卓・真上から。40 小節目から潜る場面（水の中のように音も揺れ、リズムが退いて粒と和音だけになる）、80 小節目で広間の灯りを落とし、廃液と
@@ -1380,14 +1434,16 @@ flow vs2 2 台の対戦 20 分（仮）
     bar 0 view ring
     trio bar 0 cam vs_auxwide
     duo bar 0 cam vs_dolly
-    bar 0 bank music 8,8,4,4,8
+    bar 0 mix 0.4 8
+    bar 0 bank music 8,8,4
     bar 16 view wire
     bar 40 snn cc 22 127
     bar 40 snn cc 81 38
     bar 55.5 snn cc 22 0
     bar 40 tint hall 2848ff t=12
     bar 40 view dive
-    bar 40 cut vs_bigclose
+    bar 40 cam scr
+    bar 40 mix 0.55 8
     bar 40 pat 0 drift
     bar 40 pat 1 drift
     bar 56 pat 0 off
@@ -1398,7 +1454,9 @@ flow vs2 2 台の対戦 20 分（仮）
     bar 78 light stage 40 t=4
     bar 78 light seats01 64 t=4
     bar 80 view grid
-    bar 80 cut vs_biglow
+    bar 80 cam vs_biglow
+    bar 80 mix 0.2 16
+    bar 92 mix 0.5 16
     bar 80 snn morph 14=30 2
     bar 80 snn cc 22 76
     bar 80 snn cc 81 88
@@ -1456,7 +1514,8 @@ flow vs2 2 台の対戦 20 分（仮）
     bar 0 big auto 2
     bar 0 view bars
     bar 0 cam vs_stage
-    bar 0 bank four 2,2,1,1,2 shuffle
+    bar 0 mix 0.45 4
+    bar 0 bank four 4,2,2,4 shuffle
     bar 16 view stripe
     bar 24 view ring
     bar 31 lane oct 4
@@ -1465,11 +1524,12 @@ flow vs2 2 台の対戦 20 分（仮）
     bar 32 midi 0xBF 104 2
     bar 32 view drive
     bar 32 white
-    bar 32 cut vs_bigclose
+    bar 32 cut scr
     bar 32 tint hall ff7020
     bar 32 light hall 190
     bar 48 tint hall b040ff t=6
     bar 48 view scope 1
+    bar 48 mix 0.35 8
     bar 56 view type
     bar 56 snn cc 22 127
     bar 56 snn cc 81 108
@@ -1482,7 +1542,8 @@ flow vs2 2 台の対戦 20 分（仮）
     bar 64 seq cut dnb 1
     bar 64 view drive
     bar 64 white
-    bar 64 cut vs_screen0
+    bar 64 cut scr_a
+    bar 64 mix 0.55
     bar 64 tint hall ff3060
     bar 80 tint hall 40e080 t=2
     every 16 from=80 until=112 view wire,zoom 0
@@ -1490,6 +1551,7 @@ flow vs2 2 台の対戦 20 分（仮）
     bar 96 tint hall 20b8ff t=6
     bar 96 snn morph 14=90 4
     bar 112 view stripe
+    bar 112 mix 0.35 8
     bar 112 snn cc 22 127
     bar 112 snn cc 81 70
     bar 120 view rally
@@ -1498,7 +1560,8 @@ flow vs2 2 台の対戦 20 分（仮）
     bar 127.5 snn cc 22 0
     bar 128 view drive
     bar 128 white
-    bar 128 cut vs_bigclose
+    bar 128 cut scr
+    bar 128 mix 0.6
     bar 128 tint hall ff7020
     bar 144 view zoom
     every 8 from=7.5 choose c3 idle=2 lane chop 2 | lane kana 2 | lane half 2 & lane magenta 1 | lane swap 2 | lane wash 1 & lane chop 1 | lane kanji 2 | lane split 1 | lane oct 2
@@ -1545,8 +1608,9 @@ flow vs2 2 台の対戦 20 分（仮）
     bar 0 snn cc 29 20
     bar 0 big auto 2
     bar 0 view desk
-    bar 0 cam vs_bigside
-    bar 0 bank clash 2,1,1,2 shuffle
+    bar 0 cam vs_corner
+    bar 0 mix 0.4 8
+    bar 0 bank clash 4,2,2 shuffle
     bar 8 glitch 0
     bar 16 view echo
     bar 16 pat 4 drift
@@ -1554,11 +1618,12 @@ flow vs2 2 台の対戦 20 分（仮）
     bar 32 pat 4 off
     bar 32 tint hall ffa000 t=2
     bar 32 light hall 200
-    bar 32 bank clash2 2,2,1,1 shuffle
+    bar 32 bank clash2 4,2,2 shuffle
     bar 40 glitch 0
     bar 40 view scope
     bar 40 pat 4 stutter
     bar 48 view type
+    bar 48 mix 0.6 8
     bar 48 tint hall ff2010 t=1
     every 2 from=48 until=64 choose c4a lane kanji 4 | lane kana 4
     bar 56 snn cc 22 127
@@ -1570,14 +1635,15 @@ flow vs2 2 台の対戦 20 分（仮）
     bar 72 flicker hall 0
     bar 72 tint hall turn 30f070 ff2818
     bar 72 light hall 200
-    bar 72 bank clash 1,1,2,2 shuffle
+    bar 72 bank clash 2,2,4 shuffle
     bar 72 pulse hall low 0.4
     bar 72 pat 4 off
-    bar 72 cut vs_bigclose
+    bar 72 cut scr_ab
+    bar 72 mix 0.5
     bar 80 glitch 0
     bar 80 glitch 1
     bar 80 blackout 8
-    bar 88 bank clash2 1,1,1,1,2 shuffle
+    bar 88 bank clash2 2,2,4 shuffle
     bar 88 tint hall turn 20c0ff ff2890
     bar 88 pat 4 crash
     bar 96 pat 4 drift
@@ -1609,7 +1675,10 @@ flow vs2 2 台の対戦 20 分（仮）
     bar 0 tint seat1 ff6048
     bar 0 pulse seat0 beat 0.12
     bar 0 pulse seat1 beat 0.12
-    bar 0 bank duel 4,4,2,2,4
+    bar 0 bank duel 8,4,4
+    bar 0 mix 0.25 8
+    bar 24 mix 0.4 16
+    bar 40 mix 0.3 2
     bar 16 tint seat0 40c8ff t=1
     bar 16 tint seat1 ff50c0 t=1
     bar 16 big auto 2
@@ -1620,7 +1689,7 @@ flow vs2 2 台の対戦 20 分（仮）
     bar 40 tint seat0 ffd040 t=1
     bar 40 tint seat1 9050ff t=1
     bar 40 tint stage ffc080
-    bar 40 bank duel2 2,2,4,4,2 shuffle
+    bar 40 bank duel2 4,4,2,2 shuffle
     bar 40 cut vs_corner
     bar 40 snn morph 14=90 4
     bar 16 midi 0xBF 86 100
@@ -1633,7 +1702,8 @@ flow vs2 2 台の対戦 20 分（仮）
     bar 64 tint seat0 60ff90 t=1
     bar 64 tint seat1 ff6048 t=1
     bar 64 big 2 0 1
-    bar 64 bank duel 2,2,1,1 shuffle
+    bar 64 bank duel 4,2,2 shuffle
+    bar 64 mix 0.36 8
     every 8 from=15.5 choose c5 idle=2 lane kana 2 | lane magenta 2 | lane unravel 2 | lane cyan 2 | lane wash 1 | lane pour 1
   # 6 章「全開」：2 台を輪のカートリッジに戻し（起動済みの控えに差し替わる）、150 BPM の密な Trap、48 小節目から 172 BPM の
   # DnB。展開 3。音の球と画面の崩れ、速い切り替え。広間の色は 8 小節（後半は 4 小節）ごとに替わる。44 小節目からテンポを上げていき（DR-035）、
@@ -1659,7 +1729,8 @@ flow vs2 2 台の対戦 20 分（仮）
     bar 0 pulse hall beat 0.45
     bar 0 viz on 4 radius=40 wobble=1 spin=20 look=chrome
     bar 0 comp on 1
-    bar 0 bank full 2,2,1,1 shuffle
+    bar 0 bank full 4,2,2 shuffle
+    bar 0 mix 0.5 4
     bar 0 snn morph 17=0,33=127,53=0,23=0,14=110 2
     bar 0 turn genre at 0
     bar 0 snn cc 22 0
@@ -1672,25 +1743,27 @@ flow vs2 2 台の対戦 20 分（仮）
     bar 46 snn morph 17=127,33=0,23=0,14=90 2
     bar 46 turn genre at 1
     bar 46 blackout 8
-    bar 46 cut vs_bigclose
+    bar 46 cam scr
     bar 47 lane oct 4
     bar 48 pat 4 off
     bar 48 seq cut dnb 1
     bar 48 view range
     bar 48 white
     bar 48 viz set spin=40 wobble=1.4
-    bar 48 bank full 1,1,1,1,2 shuffle
+    bar 48 bank full 2,2,4 shuffle
     bar 64 view drive
     bar 72 view stripe
     bar 72 snn cc 22 127
     bar 72 snn cc 81 120
-    bar 72 bank full 4 shuffle
+    bar 72 bank full 8,4 shuffle
+    bar 72 mix 0.35 8
     bar 72 pulse hall low 0.4
     bar 80 glitch 1
     bar 80 view echo
     bar 84 pat 4 stutter
     bar 87.5 snn cc 22 0
-    bar 88 bank full 1,1,1,1,2 shuffle
+    bar 88 bank full 2,2,4 shuffle
+    bar 88 mix 0.6 4
     bar 88 pulse hall beat 0.45
     bar 88 restore 1
     bar 88 pat 4 off
@@ -1699,7 +1772,7 @@ flow vs2 2 台の対戦 20 分（仮）
     bar 95 blackout 4
     bar 96 white
     bar 96 viz on 1 look=fire
-    bar 96 bank full 1 shuffle
+    bar 96 bank full 2,2,2,4 shuffle
     every 4 from=96 view rally,dive,drive,clash,zoom,range,ring,echo
     every 4 from=52 turn c6b next tint hall ff2890 | tint hall 10b0ff | tint hall 40e060 | tint hall ff8010 | tint hall 7828ff | tint hall ffe020
     every 4 from=51.5 choose c6 idle=2 lane magenta 2 | lane chop 2 | lane cyan 1 & lane oct 1 | lane kanji 2 | lane swap 2 | lane wash 1 & lane half 1 | lane split 2 | lane chop 1 & lane kana 1 | lane unravel 2 | lane pour 1
@@ -1747,8 +1820,10 @@ flow vs2 2 台の対戦 20 分（仮）
     bar 0 snn cc 29 20
     bar 0 big auto 2
     bar 0 view tape
-    bar 0 cam vs_bigclose
+    bar 0 cam scr
+    bar 0 mix 0.5 4
     bar 0 bank outro 4
+    bar 14 mix 0.2 8
     bar 8 light hall 60 t=12
     bar 16 view rally
     bar 16 pat 0 drift
@@ -1768,6 +1843,7 @@ flow vs2 2 台の対戦 20 分（仮）
     bar 24 view tape
     bar 24 big 2 0 1
     bar 24 cut vs_big
+    bar 24 mix 0 2
   # 8 章「部屋」：最後の 34 秒（112 BPM で 16 小節）。DOOM の広間の画が、そのまま今の部屋のモニタの中になる（部屋を描く Godot の窓が
   # 初めから画面で、ここまでモニタの面に張り付いていたカメラが引いていく。DR-039）。モニタの中では DOOM が最後まで動き続ける。
   # 2 台の fc85 がカートリッジを抜かれて起動の画面に戻り、広間の明かりが落ちて、モニタの光も一緒に消える。モニタの電源を切る演出は
@@ -1803,6 +1879,8 @@ flow vs2 2 台の対戦 20 分（仮）
     bar 0 tint pool ffffff t=1
     bar 0 tint aux ffffff t=1
     bar 0 bank outro 0
+    bar 0 vj release
+    bar 0 mix 0 2
     bar 0 cut vs_pull2
     bar 0 room show
     trio bar 0 seat 0 fade 0.3 6
