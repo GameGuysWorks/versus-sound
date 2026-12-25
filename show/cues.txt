@@ -192,8 +192,9 @@ dial glyph pic prio=40 pick ; char A10=1 ; char A12=1 ; char A13=1,A12=1 ; char 
 #           このボタンで自動に戻すまで、カメラも混ぜ具合も勝手に替わらない（章が変わっても）。場面を選んだときの場面も同じ
 #   横のボタン（DR-053）：Function 面を替える（叩く ⇄ 画を選ぶ）   Track ◀ ▶ 前・次のカメラ（どちらの面でも）
 #           Page ∧ つまみを全部戻す（混ぜ具合のほか）   Shift と一緒なら Track が fc85 の場面を前・次、Page ∧ が白く光る
-#   上のつまみ DOOM と fc85 の混ぜ具合 カメラの速さ 寄り（微調整） 拍の光 拍で混ぜる 画面の裂け 砂嵐 うなり
-#   下のつまみ 色を回す 横へずらす 絵を揺らす 字の線 叩く刻み 叩いた余韻 球の大きさ 球の歪み
+#   上のつまみ DOOM と fc85 の混ぜ具合 カメラの速さ 寄り（微調整） 拍の光 色ずれ 裂け 砂嵐 うなり（太い帯 → 細かい縞）
+#   下のつまみ 色を回す 横へずらす 絵を揺らす 字の線 叩く刻み 叩いた余韻 反射 縦流れ
+#           アンバーに光る 6 つ（上の 5〜8、下の 7・8）は、画面の全部のコンポジットの回路を崩す（DR-044・DR-054）
 # 叩いている間と、離して 1 小節は、fc85 の画が前に出て、自動のカメラは待つ（曲げた画が必ず見える）。
 # Page・Track・Function の番号は Launch Control 3 の手引き（つまみ、下のボタン、Shift 63 だけ）に載っていない。本物の卓から来たのは
 # 66・102・103・104・106・107（4 回の記録。65 は 1 度も来ない。DR-053）。この機種の横のボタンは Page 2・Track 2・Shift・Mode・Function の
@@ -242,18 +243,18 @@ vj cc 13 mix 0 1
 vj cc 14 speed 1 4 log
 vj cc 15 fov 1 0.75 log
 vj cc 16 flash 0 1
-vj cc 17 beatmix 0 1
+vj cc 17 color 0 1
 vj cc 18 tear 0 1
 vj cc 19 noise 0 1
-vj cc 20 hum 0 1
+vj cc 20 buzz 0 1
 vj cc 21 dial hue
 vj cc 22 dial slide
 vj cc 23 dial shake
 vj cc 24 dial glyph
 vj cc 25 dial tapgate
 vj cc 26 dial taptail
-vj cc 27 vizsize 1 2.5 log
-vj cc 28 wobble 1 3
+vj cc 27 cable 0 1
+vj cc 28 roll 0 2 sq
 vjlight hall stage
 cambeat 0.6
 
@@ -320,7 +321,7 @@ led xl cc 107 red next
 # VJ の卓（Launch Control 3）：色は役、白は「今それ」。面ごとに色が変わるので、今の面は色で分かる：
 #   叩く面＝画に出る色の並び（配色・砂・洗う・ほどく・字・同期）   カメラの面＝水色   場面の面（Shift）＝紫
 #   押している線・今の枠・今の場面は白。手で持っている枠と混ぜ具合は橙、次の小節を待つ場面は点滅。手と自動のボタンは、緑＝自動、橙＝手
-#   つまみ：紫＝混ぜ具合（自動の間も今の値が出る）、水色＝カメラ、白＝光、アンバー＝DOOM の画面の崩れ、赤＝基板、橙＝叩き方（刻みは、その速さで点滅）、青緑＝音の球（球の出ていない章では消える）
+#   つまみ：紫＝混ぜ具合（自動の間も今の値が出る）、水色＝カメラ、白＝光、アンバー＝コンポジットの回路の崩れ、赤＝基板、橙＝叩き方（刻みは、その速さで点滅）
 leddev vj lc3 14
 led vj btn 37 @tap magenta/white hold acid
 led vj btn 38 @tap cyan/white hold sand
@@ -362,7 +363,7 @@ led vj cc 13 purple/orange mix
 led vj cc 14 sky value
 led vj cc 15 sky value
 led vj cc 16 white value
-led vj cc 17 purple value
+led vj cc 17 amber value
 led vj cc 18 amber value
 led vj cc 19 amber value
 led vj cc 20 amber value
@@ -372,13 +373,13 @@ led vj cc 23 red dial shake
 led vj cc 24 red dial glyph
 led vj cc 25 orange gate tapgate
 led vj cc 26 orange value
-led vj cc 27 cyan viz
-led vj cc 28 cyan viz
+led vj cc 27 amber value
+led vj cc 28 amber value
 ledname vj 13 DOOM - FC85
 ledname vj 14 CAM SPEED
 ledname vj 15 ZOOM
 ledname vj 16 BEAT FLASH
-ledname vj 17 BEAT MIX
+ledname vj 17 COLOR SLIP
 ledname vj 18 TEAR
 ledname vj 19 NOISE
 ledname vj 20 HUM
@@ -388,8 +389,8 @@ ledname vj 23 SHAKE
 ledname vj 24 GLYPH
 ledname vj 25 TAP GATE
 ledname vj 26 TAP TAIL
-ledname vj 27 SPHERE SIZE
-ledname vj 28 SPHERE WOBBLE
+ledname vj 27 REFLECT
+ledname vj 28 ROLL
 
 # 崩れの段（DR-019 [P]）：1 揺れ、2 跳ね、3 崩落。どの段も拍に合わせて動くベンドの型（下）で、直すと小節の頭で戻る
 # 2026-12-20 [P]：使っていなかったベンド点を足した（fc85 の仕様書 §11）。1 に RGB の線の入れ替え（色が回る）、2 にそれを
@@ -538,7 +539,7 @@ end
 # 画面のコンポジットの映像信号（compmap 名前 特徴 [番号|型] 下 上。手順 comp on|off [秒]）。客席に見せる画では、部屋（Godot）が
 # 画面の全部を回路の計算（CompositeSim）に通し、ここの値がその回路の値になる（trials/godot/demo/comp_sim.gd。DR-044）：
 # noise 線の雑音、jitter・tear 受像機の水平の発振のずれ（しなり、外れて流れ、自分で戻る）、roll 垂直の発振のずれ（1 秒に流れる
-# 画面の数）、hum 線のハム、chroma 色の位相。UZDoom だけのとき（部屋なし）は質感だけの近似（shaders/fc85comp.fp）で、
+# 画面の数）、hum 線のハム、chroma 色の位相、color 色ずれ（濃さ → 色相 → 色の同期が外れる）、cable 線の反射、buzz ハムの倍音（DR-054）。UZDoom だけのとき（部屋なし）は質感だけの近似（shaders/fc85comp.fp）で、
 # jitter・tear・roll は見えない。崩れのベンドの型と一緒に崩れる
 # comp base 掛かり [名前=値 …] はいつも薄く乗せておく分（場面 setup。dots は色の境目に並ぶ点と細かい模様の偽の色。DR-032）
 compmap noise kick 0 0.22
