@@ -162,6 +162,11 @@ dial tapgate num 0 24 12 6 3
 dial taptail num 0 12 24 48 96
 wire magenta pic prio=50 gate=tapgate tail=taptail rgb R3=1,B3=1
 wire cyan pic prio=50 gate=tapgate tail=taptail rgb R3=0,G3=1,B3=1
+# 卓の 1・2（DR-053）：1 色に染める magenta・cyan は明暗の差が縮んで弱いので、卓からは外し、流れの自動（choose）だけで使う。
+# acid は色の線の段を入れ替え（絵の形は残り、配色が飛ぶ）、色副搬送波を引込みの外へ +531 Hz ずらして虹の帯を縦に流す。
+# sand は表示のデータ線のうち、4 画素それぞれの色の番号の bit 3 を浮かせる（2 色の間で画素ごとに瞬く。暗い画でも全面が変わる）
+wire acid pic prio=55 gate=tapgate tail=taptail rgb R3=R1,G3=G2,G2=G3,B3=B0 | clock sc 3580110
+wire sand pic prio=55 gate=tapgate tail=taptail vdata D3=Z,D7=Z,D11=Z,D15=Z
 wire wash pic prio=50 gate=tapgate tail=taptail vdata D3=1,D7=1,D11=1,D15=1
 wire unravel pic prio=50 gate=tapgate tail=taptail vdata D3=D4,D4=D3,D9=D10,D10=D9
 wire kana pic prio=50 gate=tapgate tail=taptail char A10=1
@@ -178,25 +183,26 @@ dial glyph pic prio=40 pick ; char A10=1 ; char A12=1 ; char A13=1,A12=1 ; char 
 # ---- VJ の卓（DR-023・DR-030 [P]。fc85_vj.zs）：VJ は Launch Control 3 で、画を叩き、カメラと場面を選ぶ。舞台は卓を DAW モードに
 # する（ボタンは押すと 127、離すと 0。つまみは絶対値だが細かいので、相対に読んで 3 倍に進める）。チャンネルは 14 に置き直す。
 #   8 つのボタンは面で役が替わる（今の面は LED の色と卓の画面に出る）：
-#     tap   基板を叩く（始めの面。押している間）：赤紫 青緑 色を飛ばす 絵をほどく カナ 漢字 横に割る 縦に流す
-#     cam   画を選ぶ（Function の Solo/Arm で行き来。押したらすぐ替わる）：
+#     tap   基板を叩く（始めの面。押している間）：配色を飛ばす（虹） 色の砂 色を洗う 絵をほどく カナ 漢字 横に割る 縦に流す
+#     cam   画を選ぶ（Function で行き来。押したらすぐ替わる）：
 #           引き 二人 A の側 B の側 fc85 の A の画面 B の画面 2 台の画面 章の見せ物
 #     scene fc85 の場面（Shift を押している間。次の小節の頭で替わる）：
 #           打ち合い 潜る 走る道 対決 荒れ地 録音の機械 柱・輪・波… 章のまま
-#   手と自動（DR-050）：Mute/Select（Page ∨ も同じ）で行き来する。緑＝自動、橙＝手。画を選ぶか、つまみ 1 を回すと手になり、
+#   手と自動（DR-050）：Page ∨ で行き来する。緑＝自動、橙＝手（つまみ 1 も、手の間は橙）。画を選ぶか、つまみ 1 を回すと手になり、
 #           このボタンで自動に戻すまで、カメラも混ぜ具合も勝手に替わらない（章が変わっても）。場面を選んだときの場面も同じ
-#   Page ∧ 白く光る   Track ◀ ▶ fc85 の画を前・次（Shift と一緒なら混ぜる fc85 の画を A・B・2 台で）
+#   横のボタン（DR-053）：Function 面を替える（叩く ⇄ 画を選ぶ）   Track ◀ ▶ 前・次のカメラ（どちらの面でも）
+#           Page ∧ つまみを全部戻す（混ぜ具合のほか）   Shift と一緒なら Track が fc85 の場面を前・次、Page ∧ が白く光る
 #   上のつまみ DOOM と fc85 の混ぜ具合 カメラの速さ 寄り（微調整） 拍の光 拍で混ぜる 画面の裂け 砂嵐 うなり
 #   下のつまみ 色を回す 横へずらす 絵を揺らす 字の線 叩く刻み 叩いた余韻 球の大きさ 球の歪み
 # 叩いている間と、離して 1 小節は、fc85 の画が前に出て、自動のカメラは待つ（曲げた画が必ず見える）。
-# Page・Track・Function・Shift の番号は Launch Control 3 の手引きに載っていないので、XL 3 の番号を仮に使う（Shift 63、Solo/Arm 65、
-# Mute/Select 66、Track ◀ 103・▶ 102、Page ∧ 106・∨ 107）。本物の卓で違ったら、押すと手もとの表示と卓に「割り当てのない CC 番号」と
-# 出るので、下の番号を直す。
+# Page・Track・Function の番号は Launch Control 3 の手引き（つまみ、下のボタン、Shift 63 だけ）に載っていない。本物の卓から来たのは
+# 66・102・103・104・106・107（4 回の記録。65 は 1 度も来ない。DR-053）。この機種の横のボタンは Page 2・Track 2・Shift・Mode・Function の
+# 7 つなので、Function は 66 か 104 [V]。どちらでも面が替わるようにしておく。
 vjchan 14
 vjturn 3
 face tap cam
-vj btn 37 @tap hold magenta
-vj btn 38 @tap hold cyan
+vj btn 37 @tap hold acid
+vj btn 38 @tap hold sand
 vj btn 39 @tap hold wash
 vj btn 40 @tap hold unravel
 vj btn 41 @tap hold kana
@@ -220,16 +226,18 @@ vj btn 42 @scene do atbar vjview tape
 vj btn 43 @scene do atbar vjview bars,ring,scope,grid,zoom,wire,echo,type,stripe
 vj btn 44 @scene do atbar vjview chapter
 vj btn 63 shift scene
-vj btn 65 do vjface next
-vj btn 66 hand
-vj btn 106 white
+vj btn 66 do vjface next
+vj btn 104 do vjface next
 vj btn 107 hand
-vj btn 103 @tap do vjview prev
-vj btn 102 @tap do vjview next
-vj btn 103 @cam do vjview prev
-vj btn 102 @cam do vjview next
-vj btn 103 @scene do vj src prev
-vj btn 102 @scene do vj src next
+vj btn 106 @tap zero
+vj btn 106 @cam zero
+vj btn 106 @scene white
+vj btn 103 @tap do vj slot prev
+vj btn 102 @tap do vj slot next
+vj btn 103 @cam do vj slot prev
+vj btn 102 @cam do vj slot next
+vj btn 103 @scene do vjview prev
+vj btn 102 @scene do vjview next
 vj cc 13 mix 0 1
 vj cc 14 speed 1 4 log
 vj cc 15 fov 1 0.75 log
@@ -310,12 +318,12 @@ led xl cc 106 red cancel
 led xl cc 107 red next
 
 # VJ の卓（Launch Control 3）：色は役、白は「今それ」。面ごとに色が変わるので、今の面は色で分かる：
-#   叩く面＝画に出る色の並び（染める・ほどく・字・同期）   カメラの面＝水色   場面の面（Shift）＝紫
-#   押している線・今の枠・今の場面は白。手で持っている枠は橙、次の小節を待つ場面は点滅。手と自動のボタンは、緑＝自動、橙＝手
-#   つまみ：紫＝混ぜ具合（自動の間も今の値が出る）、水色＝カメラ、白＝光、アンバー＝DOOM の画面の崩れ、赤＝基板、橙＝叩き方（刻みは、その速さで点滅）、青緑＝音の球
+#   叩く面＝画に出る色の並び（配色・砂・洗う・ほどく・字・同期）   カメラの面＝水色   場面の面（Shift）＝紫
+#   押している線・今の枠・今の場面は白。手で持っている枠と混ぜ具合は橙、次の小節を待つ場面は点滅。手と自動のボタンは、緑＝自動、橙＝手
+#   つまみ：紫＝混ぜ具合（自動の間も今の値が出る）、水色＝カメラ、白＝光、アンバー＝DOOM の画面の崩れ、赤＝基板、橙＝叩き方（刻みは、その速さで点滅）、青緑＝音の球（球の出ていない章では消える）
 leddev vj lc3 14
-led vj btn 37 @tap magenta/white hold magenta
-led vj btn 38 @tap cyan/white hold cyan
+led vj btn 37 @tap magenta/white hold acid
+led vj btn 38 @tap cyan/white hold sand
 led vj btn 39 @tap white hold wash
 led vj btn 40 @tap green/white hold unravel
 led vj btn 41 @tap yellow/white hold kana
@@ -338,9 +346,19 @@ led vj btn 41 @scene purple/white view range
 led vj btn 42 @scene purple/white view tape
 led vj btn 43 @scene purple/white press
 led vj btn 44 @scene purple/white viewchap
-led vj btn 66 green/orange hand
+led vj btn 66 sky face cam
+led vj btn 104 sky face cam
 led vj btn 107 green/orange hand
-led vj cc 13 purple value
+led vj btn 106 @tap white knobs
+led vj btn 106 @cam white knobs
+led vj btn 106 @scene white press
+led vj btn 103 @tap sky press
+led vj btn 102 @tap sky press
+led vj btn 103 @cam sky press
+led vj btn 102 @cam sky press
+led vj btn 103 @scene purple press
+led vj btn 102 @scene purple press
+led vj cc 13 purple/orange mix
 led vj cc 14 sky value
 led vj cc 15 sky value
 led vj cc 16 white value
@@ -354,8 +372,8 @@ led vj cc 23 red dial shake
 led vj cc 24 red dial glyph
 led vj cc 25 orange gate tapgate
 led vj cc 26 orange value
-led vj cc 27 cyan value
-led vj cc 28 cyan value
+led vj cc 27 cyan viz
+led vj cc 28 cyan viz
 ledname vj 13 DOOM - FC85
 ledname vj 14 CAM SPEED
 ledname vj 15 ZOOM
