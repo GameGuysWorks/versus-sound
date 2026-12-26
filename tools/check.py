@@ -78,6 +78,11 @@ def main():
     bad += [f"show/cues.txt {ln} 行：{m}" for ln, m in c.errors]
     print(f"台本：場面 {len(c.scenes)}、線 {len(c.wires)}、つまみの線 {len(c.dials)}、ベンドの型 {len(c.pats)}、誤り {len(c.errors)}")
     bad += layouts(c)
+    import docfig
+    old = docfig.check()
+    for x in old:
+        print(f"  注意：{x}")
+    print("上演の流れの図と表：" + (f"台本と違う所 {len(old)}" if old else "台本のとおり"))
     if "--quick" not in sys.argv:
         with tempfile.TemporaryDirectory() as tmp:
             ps = []

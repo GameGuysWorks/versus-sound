@@ -9,8 +9,12 @@ UZDoom も Godot も MIDI コントローラも要らない。ブラウザの画
 
 ここで試して良かったことは、本体（上演のプロジェクト）に取り込む。手順は「直したものを渡す」。
 
+![20 分の流れ](docs/img/timeline.svg)
+
 | 読むもの | 中身 |
 |---|---|
+| [**docs/show.md**](docs/show.md) | **上演の流れ**。20 分で何がいつ起き、卓のどこを触るか。章ごとの図・画・表 |
+| [**docs/practice.md**](docs/practice.md) | **練習の手引き**。当日までに 1 人でする練習の順番、当日の手順、困ったとき |
 | [docs/handoff.md](docs/handoff.md) | 作品の狙い、今の章立て、決まっていること、ここでできること・できないこと |
 | [docs/proposals/](docs/proposals/README.md) | できたもの・感想・「こういう機能がほしい」を渡すときのメモの書き方 |
 | [AGENTS.md](AGENTS.md) | Claude Code・Codex などのエージェントへの手引き |
@@ -27,6 +31,8 @@ UZDoom も Godot も MIDI コントローラも要らない。ブラウザの画
 止めるときは、黒い窓を閉じる。タブレットから触るときは `start.bat --lan`（同じ LAN の誰でも操れるので、家やスタジオの中だけで）。
 
 ## 卓
+
+![音の卓](docs/img/desk.svg)
 
 | 列 | 役 | つまみ・フェーダー | ボタン |
 |---|---|---|---|
@@ -179,6 +185,7 @@ git を使う人：枝を切ってコミットし、プルリクエスト（こ�
 | `web/` | 画面（素の HTML・CSS・JavaScript） |
 | `host/` | fc85 を 2 台回して音を出す DLL（C++）。`py host/build.py` で組む（g++ か Visual Studio） |
 | `show/` | 上演の台本、SNN のつまみの割り当て、卓の配置（`layouts/`）、役の名前 |
+| `docs/` | 上演の流れ、練習の手引き、引き継ぎ、提案メモ。`docs/img/` の図は `tools/docfig.py` が台本から書く |
 | `carts/` | fc85 のカートリッジのソース |
 | `snn/` | 曲を作る SNN（動かす分だけ） |
 | `runtime/` | 組んだもの（git に入らない） |

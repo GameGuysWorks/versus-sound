@@ -1,0 +1,182 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 520" width="1200" height="520" font-family="'BIZ UDPGothic','Yu Gothic UI','Hiragino Sans','Noto Sans JP',sans-serif" role="img" aria-label="音の卓の配置"><title>音の卓の配置</title>
+<rect x="0.0" y="0.0" width="1200.0" height="520.0" fill="#fcfbf7"/>
+<text x="20.0" y="34.0" font-size="20" fill="#24262a" font-weight="700">音の卓（Launch Control XL、factory template 8）</text>
+<text x="20.0" y="58.0" font-size="13.5" fill="#74777c">左の 5 列が曲、右の 3 列が基板を曲げる手。右端が崩す・直す・進める。</text>
+<rect x="20.0" y="76.0" width="1160.0" height="372.0" fill="#f1efe7" stroke="#bdb9ab" stroke-width="1.5" rx="12"/>
+<rect x="37.0" y="84.0" width="112.0" height="356.0" fill="#faf9f4" stroke="#dedacd" stroke-width="1" rx="8"/>
+<text x="93.0" y="102.0" font-size="12" fill="#1d8a4c" text-anchor="middle" font-weight="700">1 太鼓</text>
+<rect x="155.0" y="84.0" width="112.0" height="356.0" fill="#faf9f4" stroke="#dedacd" stroke-width="1" rx="8"/>
+<text x="211.0" y="102.0" font-size="12" fill="#1d8a4c" text-anchor="middle" font-weight="700">2 ベース</text>
+<rect x="273.0" y="84.0" width="112.0" height="356.0" fill="#faf9f4" stroke="#dedacd" stroke-width="1" rx="8"/>
+<text x="329.0" y="102.0" font-size="12" fill="#1d8a4c" text-anchor="middle" font-weight="700">3 リード</text>
+<rect x="391.0" y="84.0" width="112.0" height="356.0" fill="#faf9f4" stroke="#dedacd" stroke-width="1" rx="8"/>
+<text x="447.0" y="102.0" font-size="12" fill="#1d8a4c" text-anchor="middle" font-weight="700">4 リードの変化</text>
+<rect x="509.0" y="84.0" width="112.0" height="356.0" fill="#faf9f4" stroke="#dedacd" stroke-width="1" rx="8"/>
+<text x="565.0" y="102.0" font-size="12" fill="#b87400" text-anchor="middle" font-weight="700">5 ジャンルと粒</text>
+<rect x="627.0" y="84.0" width="112.0" height="356.0" fill="#faf9f4" stroke="#dedacd" stroke-width="1" rx="8"/>
+<text x="683.0" y="102.0" font-size="12" fill="#c63f28" text-anchor="middle" font-weight="700">6 音程を曲げる</text>
+<rect x="745.0" y="84.0" width="112.0" height="356.0" fill="#faf9f4" stroke="#dedacd" stroke-width="1" rx="8"/>
+<text x="801.0" y="102.0" font-size="12" fill="#c63f28" text-anchor="middle" font-weight="700">7 線をつなぎ替える</text>
+<rect x="863.0" y="84.0" width="112.0" height="356.0" fill="#faf9f4" stroke="#dedacd" stroke-width="1" rx="8"/>
+<text x="919.0" y="102.0" font-size="12" fill="#c63f28" text-anchor="middle" font-weight="700">8 吠える</text>
+<circle cx="93.0" cy="130.0" r="15" fill="#ffffff" stroke="#1d8a4c" stroke-width="3"/>
+<line x1="93.0" y1="130.0" x2="85.0" y2="139.0" stroke="#1d8a4c" stroke-width="2"/>
+<text x="93.0" y="159.0" font-size="11.5" fill="#24262a" text-anchor="middle">裏拍の量</text>
+<circle cx="93.0" cy="186.0" r="15" fill="#ffffff" stroke="#1d8a4c" stroke-width="3"/>
+<line x1="93.0" y1="186.0" x2="85.0" y2="195.0" stroke="#1d8a4c" stroke-width="2"/>
+<text x="93.0" y="215.0" font-size="11.5" fill="#24262a" text-anchor="middle">4 つ打ち</text>
+<circle cx="93.0" cy="242.0" r="15" fill="#ffffff" stroke="#1d8a4c" stroke-width="3"/>
+<line x1="93.0" y1="242.0" x2="85.0" y2="251.0" stroke="#1d8a4c" stroke-width="2"/>
+<text x="93.0" y="271.0" font-size="11.5" fill="#24262a" text-anchor="middle">連打</text>
+<rect x="91.0" y="284.0" width="4.0" height="58.0" fill="#d9d5c7"/>
+<rect x="81.0" y="324.0" width="24.0" height="11.0" fill="#ffffff" stroke="#1d8a4c" stroke-width="2.4" rx="2"/>
+<text x="93.0" y="358.0" font-size="11.5" fill="#24262a" text-anchor="middle">飾り</text>
+<rect x="43.0" y="368.0" width="100.0" height="27.0" fill="#ffffff" stroke="#1d8a4c" stroke-width="2.4" rx="5"/>
+<text x="93.0" y="386.0" font-size="12" fill="#24262a" text-anchor="middle">消す</text>
+<rect x="43.0" y="402.0" width="100.0" height="27.0" fill="#ffffff" stroke="#1d8a4c" stroke-width="2.4" rx="5"/>
+<text x="93.0" y="420.0" font-size="12" fill="#24262a" text-anchor="middle">効果音</text>
+<circle cx="211.0" cy="130.0" r="15" fill="#ffffff" stroke="#1d8a4c" stroke-width="3"/>
+<line x1="211.0" y1="130.0" x2="203.0" y2="139.0" stroke="#1d8a4c" stroke-width="2"/>
+<text x="211.0" y="159.0" font-size="11.5" fill="#24262a" text-anchor="middle">型の幅</text>
+<circle cx="211.0" cy="186.0" r="15" fill="#ffffff" stroke="#1d8a4c" stroke-width="3"/>
+<line x1="211.0" y1="186.0" x2="203.0" y2="195.0" stroke="#1d8a4c" stroke-width="2"/>
+<text x="211.0" y="215.0" font-size="11.5" fill="#24262a" text-anchor="middle">句の振れ</text>
+<circle cx="211.0" cy="242.0" r="15" fill="#ffffff" stroke="#1d8a4c" stroke-width="3"/>
+<line x1="211.0" y1="242.0" x2="203.0" y2="251.0" stroke="#1d8a4c" stroke-width="2"/>
+<text x="211.0" y="271.0" font-size="11.5" fill="#24262a" text-anchor="middle">主音</text>
+<rect x="209.0" y="284.0" width="4.0" height="58.0" fill="#d9d5c7"/>
+<rect x="199.0" y="324.0" width="24.0" height="11.0" fill="#ffffff" stroke="#1d8a4c" stroke-width="2.4" rx="2"/>
+<text x="211.0" y="358.0" font-size="11.5" fill="#24262a" text-anchor="middle">密度</text>
+<rect x="161.0" y="368.0" width="100.0" height="27.0" fill="#ffffff" stroke="#1d8a4c" stroke-width="2.4" rx="5"/>
+<text x="211.0" y="386.0" font-size="12" fill="#24262a" text-anchor="middle">消す</text>
+<rect x="161.0" y="402.0" width="100.0" height="27.0" fill="#ffffff" stroke="#1d8a4c" stroke-width="2.4" rx="5"/>
+<text x="211.0" y="420.0" font-size="12" fill="#24262a" text-anchor="middle">3 連</text>
+<circle cx="329.0" cy="130.0" r="15" fill="#ffffff" stroke="#1d8a4c" stroke-width="3"/>
+<line x1="329.0" y1="130.0" x2="321.0" y2="139.0" stroke="#1d8a4c" stroke-width="2"/>
+<text x="329.0" y="159.0" font-size="11.5" fill="#24262a" text-anchor="middle">音色</text>
+<circle cx="329.0" cy="186.0" r="15" fill="#ffffff" stroke="#1d8a4c" stroke-width="3"/>
+<line x1="329.0" y1="186.0" x2="321.0" y2="195.0" stroke="#1d8a4c" stroke-width="2"/>
+<text x="329.0" y="215.0" font-size="11.5" fill="#24262a" text-anchor="middle">音域</text>
+<circle cx="329.0" cy="242.0" r="15" fill="#ffffff" stroke="#1d8a4c" stroke-width="3"/>
+<line x1="329.0" y1="242.0" x2="321.0" y2="251.0" stroke="#1d8a4c" stroke-width="2"/>
+<text x="329.0" y="271.0" font-size="11.5" fill="#24262a" text-anchor="middle">音階</text>
+<rect x="327.0" y="284.0" width="4.0" height="58.0" fill="#d9d5c7"/>
+<rect x="317.0" y="324.0" width="24.0" height="11.0" fill="#ffffff" stroke="#1d8a4c" stroke-width="2.4" rx="2"/>
+<text x="329.0" y="358.0" font-size="11.5" fill="#24262a" text-anchor="middle">密度</text>
+<rect x="279.0" y="368.0" width="100.0" height="27.0" fill="#ffffff" stroke="#1d8a4c" stroke-width="2.4" rx="5"/>
+<text x="329.0" y="386.0" font-size="12" fill="#24262a" text-anchor="middle">消す</text>
+<rect x="279.0" y="402.0" width="100.0" height="27.0" fill="#ffffff" stroke="#1d8a4c" stroke-width="2.4" rx="5"/>
+<text x="329.0" y="420.0" font-size="12" fill="#24262a" text-anchor="middle">2・4 拍</text>
+<circle cx="447.0" cy="130.0" r="15" fill="#ffffff" stroke="#1d8a4c" stroke-width="3"/>
+<line x1="447.0" y1="130.0" x2="439.0" y2="139.0" stroke="#1d8a4c" stroke-width="2"/>
+<text x="447.0" y="159.0" font-size="11.5" fill="#24262a" text-anchor="middle">モーフ</text>
+<circle cx="447.0" cy="186.0" r="15" fill="#ffffff" stroke="#1d8a4c" stroke-width="3"/>
+<line x1="447.0" y1="186.0" x2="439.0" y2="195.0" stroke="#1d8a4c" stroke-width="2"/>
+<text x="447.0" y="215.0" font-size="11.5" fill="#24262a" text-anchor="middle">ざらつき</text>
+<circle cx="447.0" cy="242.0" r="15" fill="#ffffff" stroke="#1d8a4c" stroke-width="3"/>
+<line x1="447.0" y1="242.0" x2="439.0" y2="251.0" stroke="#1d8a4c" stroke-width="2"/>
+<text x="447.0" y="271.0" font-size="11.5" fill="#24262a" text-anchor="middle">ビブラート</text>
+<rect x="445.0" y="284.0" width="4.0" height="58.0" fill="#d9d5c7"/>
+<rect x="435.0" y="324.0" width="24.0" height="11.0" fill="#ffffff" stroke="#1d8a4c" stroke-width="2.4" rx="2"/>
+<text x="447.0" y="358.0" font-size="11.5" fill="#24262a" text-anchor="middle">展開</text>
+<rect x="397.0" y="368.0" width="100.0" height="27.0" fill="#ffffff" stroke="#1d8a4c" stroke-width="2.4" rx="5"/>
+<text x="447.0" y="386.0" font-size="12" fill="#24262a" text-anchor="middle">繰り返す</text>
+<rect x="397.0" y="402.0" width="100.0" height="27.0" fill="#ffffff" stroke="#1d8a4c" stroke-width="2.4" rx="5"/>
+<text x="447.0" y="420.0" font-size="12" fill="#24262a" text-anchor="middle">作り直す</text>
+<circle cx="565.0" cy="130.0" r="15" fill="#ffffff" stroke="#b87400" stroke-width="3"/>
+<line x1="565.0" y1="130.0" x2="557.0" y2="139.0" stroke="#b87400" stroke-width="2"/>
+<text x="565.0" y="159.0" font-size="11.5" fill="#24262a" text-anchor="middle">DnB</text>
+<circle cx="565.0" cy="186.0" r="15" fill="#ffffff" stroke="#b87400" stroke-width="3"/>
+<line x1="565.0" y1="186.0" x2="557.0" y2="195.0" stroke="#b87400" stroke-width="2"/>
+<text x="565.0" y="215.0" font-size="11.5" fill="#24262a" text-anchor="middle">Trap</text>
+<circle cx="565.0" cy="242.0" r="15" fill="#ffffff" stroke="#b87400" stroke-width="3"/>
+<line x1="565.0" y1="242.0" x2="557.0" y2="251.0" stroke="#b87400" stroke-width="2"/>
+<text x="565.0" y="271.0" font-size="11.5" fill="#24262a" text-anchor="middle">Baile</text>
+<rect x="563.0" y="284.0" width="4.0" height="58.0" fill="#d9d5c7"/>
+<rect x="553.0" y="324.0" width="24.0" height="11.0" fill="#ffffff" stroke="#b87400" stroke-width="2.4" rx="2"/>
+<text x="565.0" y="358.0" font-size="11.5" fill="#24262a" text-anchor="middle">粒</text>
+<rect x="515.0" y="368.0" width="100.0" height="27.0" fill="#ffffff" stroke="#b87400" stroke-width="2.4" rx="5"/>
+<text x="565.0" y="386.0" font-size="12" fill="#24262a" text-anchor="middle">次のジャンル</text>
+<rect x="515.0" y="402.0" width="100.0" height="27.0" fill="#ffffff" stroke="#b87400" stroke-width="2.4" rx="5"/>
+<text x="565.0" y="420.0" font-size="12" fill="#24262a" text-anchor="middle">粒の区間</text>
+<circle cx="683.0" cy="130.0" r="15" fill="#ffffff" stroke="#c63f28" stroke-width="3"/>
+<line x1="683.0" y1="130.0" x2="675.0" y2="139.0" stroke="#c63f28" stroke-width="2"/>
+<text x="683.0" y="159.0" font-size="11.5" fill="#24262a" text-anchor="middle">揺れ</text>
+<circle cx="683.0" cy="186.0" r="15" fill="#ffffff" stroke="#c63f28" stroke-width="3"/>
+<line x1="683.0" y1="186.0" x2="675.0" y2="195.0" stroke="#c63f28" stroke-width="2"/>
+<text x="683.0" y="215.0" font-size="11.5" fill="#24262a" text-anchor="middle">揺れの速さ</text>
+<circle cx="683.0" cy="242.0" r="15" fill="#ffffff" stroke="#c63f28" stroke-width="3"/>
+<line x1="683.0" y1="242.0" x2="675.0" y2="251.0" stroke="#c63f28" stroke-width="2"/>
+<text x="683.0" y="271.0" font-size="11.5" fill="#24262a" text-anchor="middle">砕く</text>
+<rect x="681.0" y="284.0" width="4.0" height="58.0" fill="#d9d5c7"/>
+<rect x="671.0" y="324.0" width="24.0" height="11.0" fill="#ffffff" stroke="#c63f28" stroke-width="2.4" rx="2"/>
+<text x="683.0" y="358.0" font-size="11.5" fill="#24262a" text-anchor="middle">落とす</text>
+<rect x="633.0" y="368.0" width="100.0" height="27.0" fill="#ffffff" stroke="#c63f28" stroke-width="2.4" rx="5"/>
+<text x="683.0" y="386.0" font-size="12" fill="#24262a" text-anchor="middle">1 oct 下</text>
+<rect x="633.0" y="402.0" width="100.0" height="27.0" fill="#ffffff" stroke="#c63f28" stroke-width="2.4" rx="5"/>
+<text x="683.0" y="420.0" font-size="12" fill="#24262a" text-anchor="middle">刻む</text>
+<circle cx="801.0" cy="130.0" r="15" fill="#ffffff" stroke="#c63f28" stroke-width="3"/>
+<line x1="801.0" y1="130.0" x2="793.0" y2="139.0" stroke="#c63f28" stroke-width="2"/>
+<text x="801.0" y="159.0" font-size="11.5" fill="#24262a" text-anchor="middle">音色の線</text>
+<circle cx="801.0" cy="186.0" r="15" fill="#ffffff" stroke="#c63f28" stroke-width="3"/>
+<line x1="801.0" y1="186.0" x2="793.0" y2="195.0" stroke="#c63f28" stroke-width="2"/>
+<text x="801.0" y="215.0" font-size="11.5" fill="#24262a" text-anchor="middle">出口の線</text>
+<circle cx="801.0" cy="242.0" r="15" fill="#ffffff" stroke="#c63f28" stroke-width="3"/>
+<line x1="801.0" y1="242.0" x2="793.0" y2="251.0" stroke="#c63f28" stroke-width="2"/>
+<text x="801.0" y="271.0" font-size="11.5" fill="#24262a" text-anchor="middle">声の線</text>
+<rect x="799.0" y="284.0" width="4.0" height="58.0" fill="#d9d5c7"/>
+<rect x="789.0" y="324.0" width="24.0" height="11.0" fill="#ffffff" stroke="#c63f28" stroke-width="2.4" rx="2"/>
+<text x="801.0" y="358.0" font-size="11.5" fill="#24262a" text-anchor="middle">つなぎの刻み</text>
+<rect x="751.0" y="368.0" width="100.0" height="27.0" fill="#ffffff" stroke="#c63f28" stroke-width="2.4" rx="5"/>
+<text x="801.0" y="386.0" font-size="12" fill="#24262a" text-anchor="middle">片側</text>
+<rect x="751.0" y="402.0" width="100.0" height="27.0" fill="#ffffff" stroke="#c63f28" stroke-width="2.4" rx="5"/>
+<text x="801.0" y="420.0" font-size="12" fill="#24262a" text-anchor="middle">入れ替え</text>
+<circle cx="919.0" cy="130.0" r="15" fill="#ffffff" stroke="#c63f28" stroke-width="3"/>
+<line x1="919.0" y1="130.0" x2="911.0" y2="139.0" stroke="#c63f28" stroke-width="2"/>
+<text x="919.0" y="159.0" font-size="11.5" fill="#24262a" text-anchor="middle">高さ</text>
+<circle cx="919.0" cy="186.0" r="15" fill="#ffffff" stroke="#c63f28" stroke-width="3"/>
+<line x1="919.0" y1="186.0" x2="911.0" y2="195.0" stroke="#c63f28" stroke-width="2"/>
+<text x="919.0" y="215.0" font-size="11.5" fill="#24262a" text-anchor="middle">映像を音に</text>
+<circle cx="919.0" cy="242.0" r="15" fill="#ffffff" stroke="#c63f28" stroke-width="3"/>
+<line x1="919.0" y1="242.0" x2="911.0" y2="251.0" stroke="#c63f28" stroke-width="2"/>
+<text x="919.0" y="271.0" font-size="11.5" fill="#24262a" text-anchor="middle">吠えを絵に</text>
+<rect x="917.0" y="284.0" width="4.0" height="58.0" fill="#d9d5c7"/>
+<rect x="907.0" y="324.0" width="24.0" height="11.0" fill="#ffffff" stroke="#c63f28" stroke-width="2.4" rx="2"/>
+<text x="919.0" y="358.0" font-size="11.5" fill="#24262a" text-anchor="middle">吠える</text>
+<rect x="869.0" y="368.0" width="100.0" height="27.0" fill="#ffffff" stroke="#c63f28" stroke-width="2.4" rx="5"/>
+<text x="919.0" y="386.0" font-size="12" fill="#24262a" text-anchor="middle">ひと吠え</text>
+<rect x="869.0" y="402.0" width="100.0" height="27.0" fill="#ffffff" stroke="#c63f28" stroke-width="2.4" rx="5"/>
+<text x="919.0" y="420.0" font-size="12" fill="#24262a" text-anchor="middle">テープ</text>
+<rect x="988.0" y="254.0" width="174.0" height="30.0" fill="#ffffff" stroke="#6f6a00" stroke-width="2.4" rx="6"/>
+<text x="998.0" y="274.0" font-size="13" fill="#24262a" font-weight="700">崩す A</text>
+<text x="1154.0" y="274.0" font-size="10.5" fill="#74777c" text-anchor="end">Device</text>
+<rect x="988.0" y="290.0" width="174.0" height="30.0" fill="#ffffff" stroke="#6f6a00" stroke-width="2.4" rx="6"/>
+<text x="998.0" y="310.0" font-size="13" fill="#24262a" font-weight="700">崩す B</text>
+<text x="1154.0" y="310.0" font-size="10.5" fill="#74777c" text-anchor="end">Mute</text>
+<rect x="988.0" y="326.0" width="174.0" height="30.0" fill="#ffffff" stroke="#6f6a00" stroke-width="2.4" rx="6"/>
+<text x="998.0" y="346.0" font-size="13" fill="#24262a" font-weight="700">直す A</text>
+<text x="1154.0" y="346.0" font-size="10.5" fill="#74777c" text-anchor="end">Solo</text>
+<rect x="988.0" y="362.0" width="174.0" height="30.0" fill="#ffffff" stroke="#6f6a00" stroke-width="2.4" rx="6"/>
+<text x="998.0" y="382.0" font-size="13" fill="#24262a" font-weight="700">直す B</text>
+<text x="1154.0" y="382.0" font-size="10.5" fill="#74777c" text-anchor="end">Record Arm</text>
+<rect x="988.0" y="110.0" width="84.0" height="44.0" fill="#ffffff" stroke="#6f6a00" stroke-width="2.4" rx="6"/>
+<text x="1030.0" y="128.0" font-size="14" fill="#24262a" text-anchor="middle" font-weight="700">▲</text>
+<text x="1030.0" y="146.0" font-size="11" fill="#24262a" text-anchor="middle">全部戻す</text>
+<rect x="1078.0" y="110.0" width="84.0" height="44.0" fill="#ffffff" stroke="#6f6a00" stroke-width="2.4" rx="6"/>
+<text x="1120.0" y="128.0" font-size="14" fill="#24262a" text-anchor="middle" font-weight="700">▼</text>
+<text x="1120.0" y="146.0" font-size="11" fill="#24262a" text-anchor="middle">曲げる相手</text>
+<rect x="988.0" y="164.0" width="84.0" height="44.0" fill="#ffffff" stroke="#6f6a00" stroke-width="2.4" rx="6"/>
+<text x="1030.0" y="182.0" font-size="14" fill="#24262a" text-anchor="middle" font-weight="700">◀</text>
+<text x="1030.0" y="200.0" font-size="11" fill="#24262a" text-anchor="middle">取り消す</text>
+<rect x="1078.0" y="164.0" width="84.0" height="44.0" fill="#ffffff" stroke="#6f6a00" stroke-width="2.4" rx="6"/>
+<text x="1120.0" y="182.0" font-size="14" fill="#24262a" text-anchor="middle" font-weight="700">▶</text>
+<text x="1120.0" y="200.0" font-size="11" fill="#24262a" text-anchor="middle">始める・次へ</text>
+<rect x="24.0" y="465.0" width="12.0" height="12.0" fill="#1d8a4c" rx="3"/>
+<text x="42.0" y="476.0" font-size="12.5" fill="#24262a">1〜4 列（緑）：SNN への注文。置いた所で効き続ける</text>
+<rect x="369.5" y="465.0" width="12.0" height="12.0" fill="#b87400" rx="3"/>
+<text x="387.5" y="476.0" font-size="12.5" fill="#24262a">5 列（黄）：ジャンルと粒</text>
+<rect x="555.0" y="465.0" width="12.0" height="12.0" fill="#c63f28" rx="3"/>
+<text x="573.0" y="476.0" font-size="12.5" fill="#24262a">6〜8 列（赤）：ボタンは押している間だけ。つまみは左いっぱい・下までで切れる</text>
+<rect x="24.0" y="489.0" width="12.0" height="12.0" fill="#6f6a00" rx="3"/>
+<text x="42.0" y="500.0" font-size="12.5" fill="#24262a">右端：崩す A・B、直す A・B（小節の頭で押す）、▲ 全部戻す、▼ 曲げる相手、◀ 次の章の取り消し、▶ 始める・次の章へ（長押し）</text>
+</svg>

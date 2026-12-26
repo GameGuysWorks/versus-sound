@@ -5,9 +5,10 @@ Claude Code・Codex など、どのエージェントにも共通の手引き。
 ## 始める前に読む
 
 1. `README.md`：動かし方と、曲げ方・型・音色の足し方（書き方の見本つき）。
-2. `docs/handoff.md`：作品の狙い、今の章立て、決まっていること、ここでできること・できないこと。
-3. `docs/proposals/README.md`：できたものの渡し方。
-4. 音色や太鼓を作るとき：`carts/versus/AGENTS.md`。
+2. `docs/show.md`：上演で何がいつ起き、卓のどこを触るか（章ごとの図と表）。練習の順番と当日の手順は `docs/practice.md`。
+3. `docs/handoff.md`：作品の狙い、今の章立て、決まっていること、ここでできること・できないこと。
+4. `docs/proposals/README.md`：できたものの渡し方。
+5. 音色や太鼓を作るとき：`carts/versus/AGENTS.md`。
 
 ## これは何か
 
@@ -49,6 +50,7 @@ fc85（架空の 1985年のゲーム機）2 台の上演の、音だけを切り
 | 鳴らさずに WAV に書き出す（決定的に近い。実時間より速い。別々の章は並べて回せる） | `py app/main.py --render 前.wav --chapter c4 --seconds 30` |
 | 台本の誤りだけを見る | `py app/cues.py` |
 | 卓の配置の一覧と誤り／表と、今の本番から替わった所 | `py app/layout.py`／`py app/layout.py <名前>` |
+| 上演の流れの図と表（`docs/img/*.svg`、`docs/show.md` の表）を台本から書き直す。`flow vs2` や卓の配置を直したら回す | `py tools/docfig.py`（文は中の `AUTO`・`HAND`） |
 | 渡す前の確かめ（構文、JSON、台本、卓の配置、2 つの章の書き出し。約 20 秒） | `py tools/check.py`（`--quick` は書き出しなし） |
 | 音色を足すとき（空きの広い演奏のカートリッジで鳴らす） | `carts/perform` で `py -3 build.py`、`py app/main.py --wide` |
 | ホストの DLL を組む | `py host/build.py` |
