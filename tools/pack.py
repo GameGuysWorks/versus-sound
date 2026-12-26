@@ -25,6 +25,9 @@ NOTES = """fc85 2 台の上演の、音だけのプロジェクト。`versus-sou
 
 zip には、組んだもの（fc85 のエミュレータ、音のホスト、ROM）と SNN の重みが入っている。許諾の表示は `LICENSE-fc85.txt` と
 `CREDITS-snn.md`。下の Source code には組んだものが入っていない。
+
+上演の流れと、1 人でする練習の手引き：[docs/show.md](https://github.com/GameGuysWorks/versus-sound/blob/master/docs/show.md)、
+[docs/practice.md](https://github.com/GameGuysWorks/versus-sound/blob/master/docs/practice.md)（zip の `docs/` にも同じ物がある）。
 """
 
 
