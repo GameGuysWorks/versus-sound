@@ -15,6 +15,7 @@ UZDoom も Godot も MIDI コントローラも要らない。ブラウザの画
 |---|---|
 | [**docs/show.md**](docs/show.md) | **上演の流れ**。20 分で何がいつ起き、卓のどこを触るか。章ごとの図・画・表 |
 | [**docs/practice.md**](docs/practice.md) | **練習の手引き**。当日までに 1 人でする練習の順番、当日の手順、困ったとき |
+| [**docs/kanpe.md**](docs/kanpe.md) | **本番のカンペ**。卓の横に置く 3 枚（卓の役と始める前の位置、小節ごとの進行）。印刷用と暗い画面用の PDF |
 | [docs/handoff.md](docs/handoff.md) | 作品の狙い、今の章立て、決まっていること、ここでできること・できないこと |
 | [docs/proposals/](docs/proposals/README.md) | できたもの・感想・「こういう機能がほしい」を渡すときのメモの書き方 |
 | [AGENTS.md](AGENTS.md) | Claude Code・Codex などのエージェントへの手引き |
@@ -185,7 +186,7 @@ git を使う人：枝を切ってコミットし、プルリクエスト（こ�
 | `web/` | 画面（素の HTML・CSS・JavaScript） |
 | `host/` | fc85 を 2 台回して音を出す DLL（C++）。`py host/build.py` で組む（g++ か Visual Studio） |
 | `show/` | 上演の台本、SNN のつまみの割り当て、卓の配置（`layouts/`）、役の名前 |
-| `docs/` | 上演の流れ、練習の手引き、引き継ぎ、提案メモ。`docs/img/` の図は `tools/docfig.py` が台本から書く |
+| `docs/` | 上演の流れ、練習の手引き、本番のカンペ、引き継ぎ、提案メモ。`docs/img/` の図（`.svg`）は `tools/docfig.py` が台本から書く |
 | `carts/` | fc85 のカートリッジのソース |
 | `snn/` | 曲を作る SNN（動かす分だけ） |
 | `runtime/` | 組んだもの（git に入らない） |
