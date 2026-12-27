@@ -59,7 +59,9 @@ the genre (808 layer on channel 11, lead doubled on PAD; a turn of lead_prog/bas
 genre), and three more knobs work: flavor (0..1, the place in the genre's width: trap 0 sparse .. 1 dense),
 vary (0..1, how far each phrase wanders from it) and bloom (0..1, the grain part: the rhythm steps back part by
 part and the overlay's PAD chords and grains come to the front; back to 0, everything returns at the next bar
-line).  There grain at the very bottom turns the overlay off outside the grain part.
+line).  There grain at the very bottom turns the overlay off outside the grain part.  snn (0..1) is how much of the
+drums and the bass the network decides instead of the genre's own rates (0: as before); wild (0..1) lets it leave the
+pattern of any genre: hits dropped and put in, bars played afresh instead of repeated.
 Buttons: mute_drums, mute_bass, mute_lead, hold (loop the last whole bar from the next bar line), reset
 (start the network's state afresh: a new phrase), overlay_toggle (flip the botanica overlay 0/1),
 tex_mode_cycle (0 -> 1 -> 2 -> 3 -> 0), and genre_dnb / genre_trap / genre_baile (set the colour mix
@@ -129,7 +131,8 @@ def ranges(m):
             "temp": (0.5, 1.5), "bpm": (60.0, 200.0), "swing": (0.0, 1.0),
             "grain": (0.0, 1.0), "tex_mode": (0.0, 3.0), "overlay": (0.0, 1.0),
             "roll_rate": (0.0, 4.0),
-            "lead_var": (0.0, 1.0), "flavor": (0.0, 1.0), "vary": (0.0, 1.0), "bloom": (0.0, 1.0),
+            "lead_var": (0.0, 1.0), "flavor": (0.0, 1.0), "vary": (0.0, 1.0), "bloom": (0.0, 1.0), "snn": (0.0, 1.0),
+            "wild": (0.0, 1.0),
             "lead_prog": (0.0, 13.0), "bass_prog": (0.0, 12.0),
             "lead_morph": (0.0, 1.0), "lead_crush": (0.0, 1.0), "lead_vibrato": (0.0, 1.0),
             **{f"style:{s}": (0.0, 1.0) for s in m.styles},
@@ -157,7 +160,7 @@ class Knobs:
                        "roll_rate": 0.0,
                        "overlay": 1.0, "lead_var": 0.0, "lead_prog": -1.0, "bass_prog": -1.0,
                        "lead_morph": 0.5, "lead_crush": 0.0, "lead_vibrato": 0.0, "flavor": 0.5, "vary": 0.6,
-                       "bloom": 0.0,
+                       "bloom": 0.0, "snn": 0.0, "wild": 0.0,
                        "swing": P.default_swing(self.pattern) if swing is None else float(swing)})
         for g in GV.GENRES:
             self.v[f"genre:{g}"] = 1.0 if g == genre else 0.0
@@ -555,7 +558,7 @@ class Player:
             if self.loops:
                 self.gen.set_mix(kn.genre_weights())
                 self.gen.flavor, self.gen.vary, self.gen.root = kn.v["flavor"], kn.v["vary"], kn.root or "E"
-                self.gen.bloom, self.gen.grain = kn.v["bloom"], kn.v["grain"]
+                self.gen.bloom, self.gen.grain, self.gen.snn, self.gen.wild = kn.v["bloom"], kn.v["grain"], kn.v["snn"], kn.v["wild"]
             else:
                 self.gen.set_mix(kn.genre_mix())
             res = self.gen.step(desc, z, st, kn.v["temp"], bm, lm)

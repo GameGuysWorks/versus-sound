@@ -101,7 +101,7 @@
 <text x="211.0" y="293.0" font-size="11.5" fill="#8b8d90" text-anchor="middle">型の幅</text>
 <circle cx="211.0" cy="320.0" r="15" fill="#ffffff" stroke="#8b8d90" stroke-width="1.5" opacity="0.5"/>
 <line x1="211.0" y1="320.0" x2="203.0" y2="329.0" stroke="#8b8d90" stroke-width="2"/>
-<text x="211.0" y="349.0" font-size="11.5" fill="#8b8d90" text-anchor="middle">句の振れ</text>
+<text x="211.0" y="349.0" font-size="11.5" fill="#8b8d90" text-anchor="middle">変化</text>
 <circle cx="211.0" cy="376.0" r="15" fill="#ffffff" stroke="#8b8d90" stroke-width="1.5" opacity="0.5"/>
 <line x1="211.0" y1="376.0" x2="203.0" y2="385.0" stroke="#8b8d90" stroke-width="2"/>
 <text x="211.0" y="405.0" font-size="11.5" fill="#8b8d90" text-anchor="middle">低音の音色</text>

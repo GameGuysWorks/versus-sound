@@ -14,7 +14,7 @@ DESK = os.path.join(ROOT, "show", "desk-lcxl.json")
 # 上演の始めの設定（本体の trials/uzdoom の既定と同じ）
 START = dict(genre="trap", extra="botanica", overlay_mode="fused", grain=0.55, root="E", scale="minor", seed=20261227,
              style="nes", temp=1.0, groove="loop")     # loop：くり返して展開する型。前の鳴らし方は "draw"
-START_KNOBS = {}
+START_KNOBS = {"snn": 1.0}                    # 太鼓と低音の、骨組みのほかを SNN が決める（本体の package.py の SNN_DEFAULT と同じ）
 
 
 class Out:

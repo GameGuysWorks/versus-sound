@@ -6,6 +6,12 @@
   the genre's own onset rates (aggregates over many songs, docs/impl/groove.md; no pattern of any one song), so the skeleton stays.
 - `trap` is one genre with a width: `flavor` 0 (few hats, long 808) .. 0.5 .. 1 (dense hats, more claps); `vary` says how far each
   phrase wanders from the knob by itself.  For dnb and baile the same two knobs go from plain to cut up.
+- `snn` 0 .. 1 is how much of the drums and the bass the network decides.  The genre keeps its skeleton and how often each step
+  sounds; at 1 it is the network's wish, hardly the dice, that says when, and which cells, figures, lanes, rolls and bass notes.
+  0 plays what earlier versions played.
+- `wild` 0 .. 1 takes the music away from its genre, whichever it is: where the network wants nothing a hit of the pattern is left out,
+  where it wants one badly another is put in (on the network's own sixth of the 16th), and more and more bars are played afresh
+  instead of repeated.  The head of the bar stays.
 - With every genre weight at 0 there is no genre: rhythm, bass and lead all come from the base SNN (game music only).
 - Between genres the parts change hands one after another at half-bar lines instead of being blended.
 - `bloom` 0 .. 1 is the grain part: the rhythm steps back (hats, percussion, kick and snare, 808, lead, in this order) and the PAD
@@ -38,6 +44,8 @@ FRONT = 0.5                                   # from here on the grains are in f
 # heavy: the drum part's 808 (ch 11), driven, doubles the bass note: the weight and the attack that stand in for a kick.
 _DRUM = {30: 110, 32: 110, 33: 110, 34: 110, 37: 0, 86: 18, 87: 70}
 _808 = {**_DRUM, 30: 127, 33: 100, 37: 127, 86: 48, 87: 40}
+SNN_GAIN = 11.0                               # at snn = 1 the wish counts 12 times as much as at 0
+WISHES = (*((x,) for x in range(len(LANES))), (SNARE, CLAP), (RIM, PERC, SNARE))      # the wishes a grammar reads: a lane's, or the largest of some
 TONES = {
     "game": dict(prog=2, bass={7: 100, 65: 0, 5: 20}, drum=_DRUM, heavy=False),
     "trap": dict(prog=2, bass={7: 127, 65: 0, 5: 0}, drum=_808, heavy=True),
@@ -94,13 +102,46 @@ class Context:
         self.rng = gen.rng
 
     def set(self, dev, knobs, bass_pick):
-        self.dev, self.k, self.pick = dev, knobs, bass_pick
+        self.raw, self.k, self.pick = dev, knobs, bass_pick
+        self.dev = dev if self.g.gain <= 1.0 else [self.top(x) for x in range(len(LANES))]
 
     def want(self, p, dev=0.0, weight=0.6, push=0.0):
         """A rate, moved by the SNN's wish and by a knob's push (both in logits)."""
         if p <= 0.0 or p >= 0.985:
             return p >= 0.985
-        return self.rng.random() < 1.0 / (1.0 + np.exp(-(logit(p) + weight * float(dev) + push)))
+        return self.rng.random() < self.rate(p, dev, weight, push)
+
+    def rate(self, p, dev, weight, push=0.0):
+        """The stronger the wish, the further the rate's own logit is stretched, so that on average the step sounds as often as before."""
+        g, a = self.g.gain, 0.39 * weight * weight
+        x = logit(p) + push
+        if g > 1.0:
+            x *= np.sqrt((1.0 + a * g * g) / (1.0 + a))
+        return 1.0 / (1.0 + np.exp(-np.clip(x + weight * g * float(dev), -30.0, 30.0)))
+
+    def top(self, *lanes):
+        """The largest wish of some lanes; above snn = 0 measured against its own mean and width, so that the rates hold everywhere."""
+        m = max(self.raw[x] for x in lanes)
+        if self.g.gain <= 1.0:
+            return m
+        mean, var = self.g.width[lanes]
+        return float(np.clip((m - mean) / np.sqrt(max(var, 0.05)), -3.0, 3.0))
+
+    def bar(self, lane):
+        """The wish for a lane over the last bar, about as wide as the wish for one step."""
+        return float(np.clip(2.5 * self.g.seen[:, lane].mean(), -3.0, 3.0))
+
+    def chance(self, p, lane):
+        """A choice for a whole phrase: the dice at snn = 0, then more and more the last bar's wish."""
+        r = self.rng.random()
+        return r < p if self.g.gain <= 1.0 else r < self.rate(p, self.bar(lane), 0.6)
+
+    def lean(self, p, score):
+        """Probabilities p, tilted by what the network wants."""
+        if self.g.gain <= 1.0:
+            return p
+        q = np.asarray(p, np.float64) * np.exp(np.clip(min(self.g.gain - 1.0, 5.0) * np.asarray(score, np.float64), -30.0, 30.0))
+        return q / q.sum()
 
 
 class Out:
@@ -123,6 +164,7 @@ class Grammar:
 
     def __init__(self):
         self.fresh, self.pit, self.mem, self.phrase, self.point = True, {}, {}, 0, 0.5
+        self.free = False                     # this bar is played afresh (wild)
 
     def begin(self, T, c):
         """A new phrase, or the first step after this genre came in."""
@@ -150,12 +192,12 @@ class Grammar:
         if i not in self.mem:
             self.mem[i] = draw()
             return self.mem[i]
-        return draw() if self.edited(T) else self.mem[i]
+        return draw() if self.free or self.edited(T) else self.mem[i]
 
     def pitch(self, i, root, c):
         if i not in self.pit:
-            self.pit[i] = root if i == 0 or c.rng.random() > self.change else c.pick()
-        return self.pit[i]
+            self.pit[i] = root if i == 0 or c.rng.random() > self.change + (0.8 - self.change) * c.g.snn else c.pick()
+        return c.pick() if self.free and i else self.pit[i]
 
 
 class Trap(Grammar):
@@ -167,11 +209,13 @@ class Trap(Grammar):
         self.rclap = TRAP_CLAP[0] * (1 - f) + TRAP_CLAP[1] * f
         # the hats' base is part of the width: quarters and eighths at the thin end, running sixteenths at the dense end
         w = np.array([max(0.0, 0.7 - 1.6 * f), 1.0, max(0.0, 1.6 * f - 0.6)])
-        self.hats = int(r.choice(3, p=w / w.sum()))
+        self.hats = int(r.choice(3, p=c.lean(w / w.sum(), 0.6 * c.bar(HAT) * np.arange(-1, 2))))
         self.odd = (0.04, 0.10 + 0.22 * f, 0.72)[self.hats]
-        self.lane = {OHAT: r.random() < 0.55 + 0.3 * f, PERC: r.random() < 0.45, RIM: r.random() < 0.3}
+        self.lane = {OHAT: c.chance(0.55 + 0.3 * f, OHAT), PERC: c.chance(0.45, PERC), RIM: c.chance(0.3, RIM)}
+        at = [5, 6, 7, 13, 14, 15, 22, 23, 29, 30, 31]
+        lean = None if c.g.gain <= 1.0 else c.lean(np.full(len(at), 1 / len(at)), [0.4 * c.g.seen[x % 16][HAT] for x in at])
         self.rolls = {int(x): ((0, 2, 4), (0, 3), (0, 2, 4), (0, 1, 2, 3, 4, 5))[int(r.integers(4))]
-                      for x in r.choice([5, 6, 7, 13, 14, 15, 22, 23, 29, 30, 31], size=int(r.integers(1, 4)), replace=False)}
+                      for x in r.choice(at, size=int(r.integers(1, 4)), replace=False, p=lean)}
         self.top = 7 if f > 0.3 else 5
         self.last, self.n = -9, 0
         self.gap = int(r.integers(3))              # what the third round leaves out: 0 hats, 1 the 808's second bar, 2 nothing
@@ -188,7 +232,7 @@ class Trap(Grammar):
             p = self.r808[i] * (0.0 if gap < 2 else 0.35 if gap < 4 else 0.9 if gap < 6 else 1.25)
             odd = i % 2 == 1
             return dict(b=i == 0 or (self.n < self.top and c.want(min(p, 0.97), d[KICK], 0.4, low + (syn if i % 8 else 0))),
-                        s=c.want(self.rclap[i], max(d[SNARE], d[CLAP]), 0.6, orn),
+                        s=c.want(self.rclap[i], c.top(SNARE, CLAP), 0.6, orn),
                         h=(c.want(self.odd, d[HAT], 0.4, orn) if odd else (self.hats > 0 or i % 4 == 0 or c.want(0.4, d[HAT]))),
                         o=self.lane[OHAT] and c.want(TRAP_OPEN.get(i, 0.0), d[OHAT], 0.6, orn),
                         p=self.lane[PERC] and not odd and c.want(0.2, d[PERC], 0.6, orn + syn),
@@ -222,10 +266,16 @@ class Baile(Grammar):
 
     def plan(self, T, c):
         # two bars of one figure at the plain end, mixed figures further on
-        self.fig = BAILE_FIGS[0] if c.rng.random() > 0.35 + 0.6 * self.point else BAILE_FIGS[int(c.rng.integers(4))]
+        far = 0.35 + 0.6 * self.point
+        if c.g.gain <= 1.0:
+            self.fig = BAILE_FIGS[0] if c.rng.random() > far else BAILE_FIGS[int(c.rng.integers(4))]
+        else:
+            seen = c.g.seen[:, [SNARE, CLAP]].max(1)
+            p = np.full(4, far / 4) + (1 - far) * (np.arange(4) == 0)
+            self.fig = BAILE_FIGS[int(c.rng.choice(4, p=c.lean(p, [0.5 * sum(seen[q] for b in f for q in b if q > 6) / 2 for f in BAILE_FIGS])))]
         self.nk = self.nb = 0
         self.last = -9
-        self.lane = {PERC: c.rng.random() < 0.4 + 0.6 * self.point, RIM: c.rng.random() < 0.6}
+        self.lane = {PERC: c.chance(0.4 + 0.6 * self.point, PERC), RIM: c.chance(0.6, RIM)}
         self.gap = int(c.rng.integers(3))
 
     def step(self, T, c):
@@ -277,7 +327,9 @@ class Dnb(Grammar):
     def line(self, c):
         """The bass onsets of the next two bars."""
         n = int(np.clip(round(2.5 + 1.5 * c.k["low"] + c.rng.random()), 1, 5))
-        self.bon = {0} | {int(x) for x in c.rng.choice([6, 11, 14, 16, 19, 22, 26, 27, 30], size=n, replace=False)}
+        at = [6, 11, 14, 16, 19, 22, 26, 27, 30]
+        p = None if c.g.gain <= 1.0 else c.lean(np.full(len(at), 1 / len(at)), [0.6 * c.g.seen[i % 16][KICK] for i in at])
+        self.bon = {0} | {int(x) for x in c.rng.choice(at, size=n, replace=False, p=p)}
         self.pit = {a: b for a, b in self.pit.items() if a == 0}
 
     def score(self, cell, half, seen):
@@ -294,7 +346,7 @@ class Dnb(Grammar):
         cut = (1.0 if bar % 8 == 7 else 0.75 if bar % 4 == 3 else 0.35 if bar % 2 else 0.0) * min(1.0, 0.3 + 1.2 * self.point) * np.exp(0.5 * c.k["sync"])
         pool = DNB_CUT if half and r.random() < cut else DNB_2 if half else DNB_1
         plain = np.linspace(1.0, 0.0, len(pool)) if pool is not DNB_CUT else np.zeros(len(pool))
-        sc = np.array([self.score(x, half, c.g.seen) - 2.5 * self.hist[-4:].count(x) for x in pool])
+        sc = np.array([c.g.gain * self.score(x, half, c.g.seen) - 2.5 * max(1.0, 0.45 * c.g.gain) * self.hist[-4:].count(x) for x in pool])
         sc += plain * 4.0 * (0.5 - self.point)      # the plain cells come first in the lists
         p = np.exp(sc - sc.max())
         self.now = pool[int(r.choice(len(pool), p=p / p.sum()))]
@@ -321,7 +373,7 @@ class Dnb(Grammar):
             o.put(OHAT, 90)
         elif q % 2 == 0:
             o.put(HAT, 88 if q % 4 == 0 else 74)
-        elif c.want(0.18, d[HAT], 0.5, k["ornament"]):
+        elif c.want(0.18, d[HAT], 0.5 if c.g.gain <= 1.0 else 0.2, k["ornament"]):
             o.put(HAT, 52)
         if self.rush and q >= 12:
             for s in (0, 3) if q < 14 else (0, 2, 4):
@@ -406,15 +458,15 @@ class Grain(Grammar):
 
     def step(self, T, c):
         i, o, d, k, r = T % LOOP, Out(), c.dev, c.k, c.rng
-        g, orn = k["grain"], k["ornament"]
+        g, orn, w = k["grain"], k["ornament"], 0.8 if c.g.gain <= 1.0 else 0.3
         if i == 0:
             self.n = T % PHRASE // LOOP
             self.bass = [{0: 30}, {0: 15, 16: 14}, {0: 22, 24: 7}, {}][int(r.choice(4, p=(0.45, 0.25, 0.18, 0.12)))] if self.n else {0: 30}
         o.bass, o.hold = i in self.bass, self.bass.get(i, 14)
 
         def draw():
-            return dict(a=self.click(c, 66) if c.want(0.07 + 0.12 * g, max(d[RIM], d[PERC], d[SNARE]), 0.8, 0.6 * orn) else None,
-                        b=self.click(c, 54) if c.want(0.03 + 0.12 * g, d[HAT], 0.8, 0.6 * orn) else None,
+            return dict(a=self.click(c, 66) if c.want(0.07 + 0.12 * g, c.top(RIM, PERC, SNARE), w, 0.6 * orn) else None,
+                        b=self.click(c, 54) if c.want(0.03 + 0.12 * g, d[HAT], w, 0.6 * orn) else None,
                         k=i % 16 == 0 and c.want(0.3, d[KICK], 0.5))
         e = draw() if r.random() < 0.3 else self.cell(T, draw)
         if c.g.returning:                         # the last steps before the bar line
@@ -444,13 +496,14 @@ class GrooveGen(GR.GenreGen):
         self.owner = {g: None for g in GROUP_AT}
         self.play = {"trap": Trap(), "baile": Baile(), "dnb": Dnb(), "minimal": Minimal(), GRAIN: Grain()}
         self.flavor, self.vary, self.root = float(flavor), float(vary), "E"
-        self.bloom, self.grain = 0.0, 0.35        # what the player asks for
+        self.bloom, self.grain, self.snn, self.wild, self.free = 0.0, 0.35, 0.0, 0.0, False      # what the player asks for; a bar played afresh
         self.front, self.age = None, 0            # how far the grain part is open now; steps since the start
         super().__init__(model, head, genre=genre, seed=seed, mix=mix, voice=voice)
         self.ctx = Context(self)
         self.idx = {d: i for i, d in enumerate(model.descriptors)}
         n = len(LANES)
         self.habit, self.nseen, self.seen = np.zeros((16, n)), np.zeros(16), np.zeros((16, n))
+        self.width = {w: (0.0, 1.1) for w in WISHES}      # mean and variance of every wish, over the last four bars or so
         self.slide, self.blen, self.bhold, self._key = False, 0, 4, None
         self.leadmem, self.gamemem = {}, {}
         if warm:                                  # learn the habit before the clock starts
@@ -571,6 +624,39 @@ class GrooveGen(GR.GenreGen):
             return prog, {7: vol, 73: 74, 72: 88}
         return MINIMAL_PAD if self.owner.get("lead") == "minimal" else (0, {7: 100})
 
+    @property
+    def gain(self):
+        """How far the SNN's wish moves the genre's rates."""
+        return 1.0 + SNN_GAIN * self.snn
+
+    # -- away from the genre -------------------------------------------------------------------------
+    @property
+    def bounds(self):
+        """How badly the network must want a hit gone, or there, in widths of its wish."""
+        return 2.2 - 2.0 * self.wild, 2.6 - 1.4 * self.wild
+
+    def _stray(self, hits, vels, z, slots, q):
+        """The network against the pattern, on every part that keeps time, whatever genre plays it."""
+        out, put = self.bounds
+        mine = [x for x in range(len(LANES)) if self.owner[GROUP[x]] != GRAIN]
+        for x in mine:
+            if hits[x].any() and z[x] < -out and not (q == 0 and x == KICK):
+                hits[x] = 0
+        for x in sorted((x for x in mine if z[x] > put and not hits[x].any() and x != (KICK if self.heavy else CLAP)), key=lambda x: -z[x])[:2]:
+            s = int(np.argmax(slots[x]))
+            for j in (s, *((s + 2, s + 4) if z[x] > put + 0.9 and x in (HAT, SNARE) else ())):      # wanted very badly: a burst
+                if j < 6:
+                    hits[x, j], vels[x, j] = 1, int(np.clip(66 + 14 * z[x], 60, 112))
+
+    def _stray_slice(self, slices, z, q):
+        """The same for the cartridge's own break: the piece the network wants, or none."""
+        out, put = self.bounds
+        best = max((KICK, SNARE, OHAT, HAT), key=lambda x: z[x])
+        if z[best] > put - 0.4:
+            key = {KICK: "K", SNARE: "S", OHAT: "o", HAT: "."}[best]
+            return [(slices[0][0], SLICE[key], *slices[0][2:]), *slices[1:]]
+        return [] if q and max(z[KICK], z[SNARE]) < 0.4 - out else slices
+
     # -- one 16th ------------------------------------------------------------------------------------
     def _knobs(self, desc):
         v = lambda name, mid, gain: float(np.clip(gain * (float(desc[self.idx[name]]) - mid), -2.0, 2.0)) if name in self.idx else 0.0
@@ -609,7 +695,7 @@ class GrooveGen(GR.GenreGen):
             i, answer = n % ll, False
             if n % LOOP == 0:
                 self.leadmem.pop(int(self.rng.integers(ll)), None)
-        if i in self.leadmem and not answer:
+        if i in self.leadmem and not answer and not self.free:
             ls, lp = self.leadmem[i]
             if ls == HOLD:
                 ls, lp = (HOLD, self.lp) if self.ls != REST else (REST, -1)
@@ -670,9 +756,16 @@ class GrooveGen(GR.GenreGen):
         self.habit[q] += max(1.0 / (1.0 + self.nseen[q]), 0.15) * (wish - self.habit[q])
         self.nseen[q] += 1
         self.seen[q] = dev
+        for w, (mean, var) in self.width.items():
+            x = max(dev[i] for i in w) - mean
+            self.width[w] = mean + x / 64, var + (x * x - var) / 64
 
         k = self._knobs(desc)
         c = self.ctx
+        wild = self.wild > 0.02
+        if T % 16 == 0 or not wild:
+            self.free = wild and self.rng.random() < 0.9 * self.wild
+        z = [float(np.clip((dev[i] - self.width[(i,)][0]) / np.sqrt(max(self.width[(i,)][1], 0.05)), -3.0, 3.0)) for i in range(len(LANES))]
         c.set(dev, k, lambda: self._pitch(vbp, temp, bass_mask))
         key = (self.root, None if bass_mask is None else np.asarray(bass_mask).tobytes())
         if key != self._key:                      # another key or scale: the loops keep their rhythm and take new notes
@@ -688,11 +781,17 @@ class GrooveGen(GR.GenreGen):
                 p = self.play[s]
                 if p.fresh or T % PHRASE == 0:
                     p.begin(T, c)
+                p.free = self.free and s != GRAIN
                 outs[s] = p.step(T, c)
 
         # the bass: one voice, of the genre that owns it
         who = self.owner["bass"]
         self.slide = False
+        if wild and who not in ("game", GRAIN) and q:
+            if outs[who].bass:
+                outs[who].bass = z[KICK] > -self.bounds[0]
+            elif z[KICK] > self.bounds[1] and self.blen >= 2:
+                outs[who].bass, outs[who].hold = True, 3
         if who == "game":
             bs, bp = game[1], game[2]
         elif outs[who].bass:
@@ -711,12 +810,16 @@ class GrooveGen(GR.GenreGen):
         for li in range(len(LANES)):
             src = outs[self.owner[GROUP[li]]]
             hits[li], vels[li] = src.hit[li], src.vel[li]
+        back = outs[self.owner["back"]]
+        if wild:
+            self._stray(hits, vels, z, hl[0].reshape(len(LANES), 6), q)
+            if back.slices:
+                back.slices = self._stray_slice(back.slices, z, q)
         if k["four"] >= 0.9 and self.owner["back"] not in ("game", GRAIN):
             hits[KICK, 0] = q % 4 == 0
             vels[KICK, 0] = 118
         if bs == ONSET and self.heavy and hits[KICK].any():
             hits[KICK] = 0                        # the 808 and the kick are one voice of the cartridge: the 808 strikes for both
-        back = outs[self.owner["back"]]
         early = -self.yore / 6.0 if T % 4 else 0.0
         pevs = []
         for li, lane in enumerate(LANES):
