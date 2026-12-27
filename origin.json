@@ -2,7 +2,7 @@
  "project": "sound",
  "base": {
   "midi-seqgen": "46f86155c8f68f3e40a8873b0f710816270ceb13",
-  "ingame-emulation": "67b28bc3a0f391e9fc7acb618de5ed7edbf52bc2"
+  "ingame-emulation": "75bbb70181a42cd41a64bfc05997d717dff92649"
  },
  "note": "写したファイルの元の版（ingame-emulation の tools/split.py が書く。手で直さない）",
  "files": {
@@ -374,7 +374,7 @@
   "show/cues.txt": {
    "repo": "ingame-emulation",
    "src": "trials/uzdoom/mod/fc85cues-vs.txt",
-   "sha256": "6e3f15e2ead2959fd3329eadb69d4a99c87854645e4121121a3db9e5e8484c02"
+   "sha256": "65fefaf74b09ff4513b28d2609c9a21fa66f80529fd30ed31e31d18428de3a1b"
   },
   "show/desk-lcxl.json": {
    "repo": "ingame-emulation",

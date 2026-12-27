@@ -55,7 +55,7 @@ onload fc85vs setup
 #   下のつまみ 連打の速さ 低音の音色 リズムを抜く ビブラート   Baile         音を砕く      歌声の線（A・B） 吠えを絵に
 #   フェーダー 太鼓の密度 密度       密度       展開の量     粒の量        音程を落とす  つなぎの刻み     吠える
 #   上のボタン 消す       消す       消す       小節の繰返し 次のジャンル  1 オクターブ下 片側を切る       ひと吠え
-#   下のボタン 効果音     効果音 3 連 効果音 2・4 拍 作り直す 粒の区間      音を刻む      音色の入れ替え   連打（太鼓）
+#   下のボタン 効果音     効果音 3 連 効果音 2・4 拍 作り直す 粒の区間      音を刻む      音色の入れ替え   割る
 #   横のボタン Device・Mute：A・B を崩す   Solo・Record Arm：A・B を直す（小節の頭で押す）
 #   ▲ 全部を元に戻す（崩れ、型、線、つまみの線）  ▼ 曲げる相手（全部 → 演者 → A・B）
 #   ▶ 始める・次の章へ（0.35 秒の長押し）  ◀ 次の章の取り消し（1.5 秒の長押しで、終わりへ）
@@ -82,7 +82,7 @@ ctl note 90 hold chop
 ctl note 59 hold half
 ctl note 91 hold swap
 ctl note 60 hold bark
-ctl note 92 snncc 49 90
+ctl note 92 hold cross
 ctl knob 18 dial wob
 ctl knob 34 dial wobrate
 ctl knob 54 dial crush
@@ -160,7 +160,8 @@ dial vmix snd prio=40 vmix %(0.05,0.6)
 dial howlpic pic prio=50 amix r=%(0,0.7) b=%(0,0.7)
 wire bark side prio=70 fb doc 4600 $howlpitch(1e-6,15e-9,log)~ | amix r=0.4 b=0.4
 wire tape snd prio=80 pitch stop 2
-# 流れが自動で使う線（DR-064）：つまみ「音色の線」「砕く」の段と同じつなぎ。fold・cross は波形のデータの線の入れ替え、grind は番地の
+# 流れが自動で使う線（DR-064）：つまみ「音色の線」「砕く」の段と同じつなぎ。cross は卓のボタン「割る」（92）も使う（DR-065）。
+# fold・cross は波形のデータの線の入れ替え、grind は番地の
 # 下 2 本を押さえる
 wire fold snd prio=40 docbus D7=D6,D6=D7
 wire cross snd prio=40 docbus D6=D3,D3=D6
@@ -317,7 +318,7 @@ led xl note 76 amber press
 led xl note 89 green front 22
 led xl note 90 red hold chop
 led xl note 91 red hold swap
-led xl note 92 green value
+led xl note 92 red hold cross
 led xl note 105 yellow glitch 0
 led xl note 106 yellow glitch 1
 led xl note 107 yellow fix 0
