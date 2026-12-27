@@ -408,6 +408,11 @@ class Stage:
             key = (kind, n)
             if v == 0 or kind == "cc" and v < 64:
                 self.long = [x for x in self.long if x[0] != key]
+            if kind == "note" and v == 0:       # snncc：離したら、そのつまみの今の値に戻す（本体の SnnHoldEnd）
+                for k, num, act in self.cues.ctl:
+                    w = act.split()
+                    if k == "note" and num == n and len(w) > 2 and w[0].lower() == "snncc":
+                        self.steps(f"snn cc {w[1]} {self.cc_last.get(int(w[1]), 0)}")
             fire = kind == "note" and v > 0
             if kind == "cc":
                 fire = v >= 64 and self.cc_last.get(n, 0) < 64
@@ -447,6 +452,8 @@ class Stage:
             self.start_scene(w[1])
         elif v == "do":
             self.steps(" ".join(w[1:]))
+        elif v == "snncc" and len(w) > 2:
+            self.steps(f"snn cc {w[1]} {w[2]}")
         elif v not in ("big", "seat+", "hold"):
             self.say(f"卓の動作が読めない：{a}")
 

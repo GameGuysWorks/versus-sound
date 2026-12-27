@@ -128,7 +128,7 @@
 <text x="211.0" y="349.0" font-size="11.5" fill="#8b8d90" text-anchor="middle">句の振れ</text>
 <circle cx="211.0" cy="376.0" r="15" fill="#ffffff" stroke="#8b8d90" stroke-width="1.5" opacity="0.5"/>
 <line x1="211.0" y1="376.0" x2="203.0" y2="385.0" stroke="#8b8d90" stroke-width="2"/>
-<text x="211.0" y="405.0" font-size="11.5" fill="#8b8d90" text-anchor="middle">主音</text>
+<text x="211.0" y="405.0" font-size="11.5" fill="#8b8d90" text-anchor="middle">低音の音色</text>
 <rect x="209.0" y="418.0" width="4.0" height="58.0" fill="#d9d5c7"/>
 <rect x="199.0" y="458.0" width="24.0" height="11.0" fill="#ffffff" stroke="#8b8d90" stroke-width="1.2" rx="2" opacity="0.5"/>
 <text x="211.0" y="492.0" font-size="11.5" fill="#8b8d90" text-anchor="middle">密度</text>
@@ -144,7 +144,7 @@
 <text x="329.0" y="349.0" font-size="11.5" fill="#8b8d90" text-anchor="middle">音域</text>
 <circle cx="329.0" cy="376.0" r="15" fill="#ffffff" stroke="#8b8d90" stroke-width="1.5" opacity="0.5"/>
 <line x1="329.0" y1="376.0" x2="321.0" y2="385.0" stroke="#8b8d90" stroke-width="2"/>
-<text x="329.0" y="405.0" font-size="11.5" fill="#8b8d90" text-anchor="middle">音階</text>
+<text x="329.0" y="405.0" font-size="11.5" fill="#8b8d90" text-anchor="middle">リズムを抜く</text>
 <rect x="327.0" y="418.0" width="4.0" height="58.0" fill="#d9d5c7"/>
 <rect x="317.0" y="458.0" width="24.0" height="11.0" fill="#ffffff" stroke="#8b8d90" stroke-width="1.2" rx="2" opacity="0.5"/>
 <text x="329.0" y="492.0" font-size="11.5" fill="#8b8d90" text-anchor="middle">密度</text>
@@ -241,7 +241,7 @@
 <circle cx="962.0" cy="502.0" r="9.5" fill="#ffffff" stroke="#24262a" stroke-width="1.6"/>
 <text x="962.0" y="506.4" font-size="12" fill="#24262a" text-anchor="middle" font-weight="700">3</text>
 <rect x="869.0" y="536.0" width="100.0" height="27.0" fill="#ffffff" stroke="#8b8d90" stroke-width="1.2" rx="5" opacity="0.5"/>
-<text x="919.0" y="554.0" font-size="12" fill="#8b8d90" text-anchor="middle">テープ</text>
+<text x="919.0" y="554.0" font-size="12" fill="#8b8d90" text-anchor="middle">太鼓の連打</text>
 <rect x="988.0" y="388.0" width="174.0" height="30.0" fill="#ffffff" stroke="#8b8d90" stroke-width="1.2" rx="6" opacity="0.5"/>
 <text x="998.0" y="408.0" font-size="13" fill="#8b8d90" font-weight="700">崩す A</text>
 <text x="1154.0" y="408.0" font-size="10.5" fill="#74777c" text-anchor="end">Device</text>

@@ -67,6 +67,11 @@ to that pure genre; genre_none: all weights 0), bloom_toggle (--groove loop: int
 and phrase (--groove loop: the 8-bar phrases count from the next
 bar line, or from this one when it has just begun; the stage presses it at the head of a chapter).  The live controller map is tools/live/lcxl.json (see docs/impl/live.md §03).
 
+--board COMx has a Tang Nano 20K compute the network's steps (third_party/fc85-snn, docs/impl/live.md §08): 8-bit
+weights, so the same seed gives another tune, and the knobs act one 16th later.  Only the named port is opened.
+If it cannot be opened or the board does not answer at the start, the PC computes as without --board; if the
+board stops answering later, the PC goes on with the board's own arithmetic.
+
 --sim plays without a clock, with knob moves from a JSON file (see demo_moves.json), for tests and for
 renders (tools/model/render.py).
 Ctrl+C stops: the sounding notes are released and CC 123 is sent on the three channels.
@@ -1286,6 +1291,24 @@ class Runner:
             self.send(b"\xfc", now)
 
 
+def on_board(model, port):
+    """The model with its steps computed by the board at `port`; the model itself if there is no such board."""
+    sys.path.insert(0, os.path.join(ROOT, "third_party", "fc85-snn"))
+    try:
+        import snn_link
+        link = snn_link.SerialPort(port)
+    except (ImportError, OSError) as e:
+        print(f"SNN on this PC (no board at {port}): {e}", flush=True)
+        return model
+    board = snn_link.BoardModel(model, link, log=lambda s: print(s, flush=True))
+    if board.failed:                             # never started: play exactly as without --board
+        link.close()
+        print(f"SNN on this PC (the board at {port} is not used)", flush=True)
+        return model
+    print(f"SNN on the board at {port}", flush=True)
+    return board
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--list", action="store_true", help="list the MIDI devices")
@@ -1331,6 +1354,7 @@ def main():
     ap.add_argument("--record", help="write what was sent to this MIDI file (and the knob moves to .json)")
     ap.add_argument("--sim", help="no clock: play the knob moves in this JSON file (with --record)")
     ap.add_argument("--model", help="the numpy model (default build/model/snn_np.npz; export_np.py writes it)")
+    ap.add_argument("--board", help="COM port of the board that computes the SNN (Tang Nano 20K); default: this PC")
     ap.add_argument("--stage-osc", help="host:port of the stage's OSC (fc85_osc_port) for the shots' cues")
     ap.add_argument("--shot-cue", default="hit {seat}",
                     help="stage cue step sent with each shot ({seat} from --shot-seats; '' for none)")
@@ -1388,6 +1412,8 @@ def main():
     model = S.load(a.model)
     print(f"model {a.model or S.DEFAULT_PATH} (from {model.meta['source']}, "
           f"sha256 {model.meta['source_sha256'][:12]})", flush=True)
+    if a.board:
+        model = on_board(model, a.board)
     head = None
     if genre != "none":
         try:
@@ -1518,6 +1544,8 @@ def main():
                "tex_mode": int(round(knobs.v.get("tex_mode", 0))),
                "overlay": bool(genre != "none" and extra != "none"),
                "overlay_mode": overlay_mode if (genre != "none" and extra != "none") else "none"}
+        if hasattr(model, "port"):
+            rep["snn"] = f"PC since the board stopped: {model.failed}" if model.failed else f"board {a.board}"
         if run.resyncs:
             rep["resyncs"] = run.resyncs
         if player.shot_n:

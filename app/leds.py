@@ -90,6 +90,8 @@ class Leds:
         if m == "front":                     # 粒の区間（live.py の bloom）
             u = s.desk_v.get(("cc", int(a[0])), 0) / 127
             return (1 if u < 0.05 else 2 if u < 0.75 else 3), 0
+        if m == "snn":
+            return self.level(s.desk_v.get(("cc", int(a[0])), 0)), 0
         if m == "with":
             on = False
             for w in a:
